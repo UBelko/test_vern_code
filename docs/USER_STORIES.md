@@ -19,6 +19,9 @@
 
 | Условие | Проверяемый результат | Автотест |
 |---|---|---|
+| Дата пропущена или передана в неверном формате | В обоих случаях `400`. Только в первом ответе есть `errors` | `RequiredBoundsAndOptionalRoomKeepTheirErrorBodies` |
+| Обе границы отчёта равны 29 февраля 2024 года | Запрос за один день принят. 29 февраля 2025 года отклоняется | `LoadRequiresCalendarDatesAndAcceptsOneDay` |
+| В интервале расписания 21 занятие, границы заданы с разными смещениями | По умолчанию в ответе 20 занятий и курсор. При `limit=100` видны все 21 | `ScheduleComparesInstantsInUtcAndMaintainsPageSize` |
 | За последнее посещение конкурируют два занятия | Одна покупка и один отказ | `RaceProtectsBothCapacityAndPass` |
 | Два процесса получают 12 одинаковых запросов | Одна бронь и одно списание | `ParallelRequestsAcrossTwoProcessesShareOneReceiptAndOneDebit` |
 | После покупки баланс пополнен до верхней границы | Нет переполнения, места и очередь сохранены | `ExternalTopUpCannotOverflowRefundOrPartiallyReleaseSeats` |

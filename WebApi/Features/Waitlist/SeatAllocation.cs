@@ -18,7 +18,7 @@ internal static class SeatAllocation
             var queue = db.WaitingFor(lesson.Id).OrderBy(x => x.Id).AsAsyncEnumerable();
             await foreach (var entry in queue.WithCancellation(ct))
             {
-                // решение: после уменьшения вместимости снимаем невозможную заявку, иначе очередь остановится.
+                // решение: снимаем заявку, если после сокращения вместимости группа не поместится даже в пустом зале.
                 if (entry.Seats > lesson.Capacity)
                 {
                     entry.Leave();

@@ -2,7 +2,7 @@
 
 Один процесс ASP.NET Core обслуживает восемь операций клуба. Несколько экземпляров могут работать с одной БД PostgreSQL и общим Redis. PostgreSQL хранит брони, очередь, посещения и данные повторов. Redis хранит только состояние квоты для этих операций.
 
-[Требования](../ЗАДАНИЕ.md) · [Записка к сдаче](../SOLUTION.md) · [Истории и приёмка](USER_STORIES.md) · [OpenAPI](openapi.json)
+[Требования](../ЗАДАНИЕ.md) · [Записка к сдаче](../SOLUTION.md) · [Решения и их причины](DECISIONS.md) · [Истории и приёмка](USER_STORIES.md) · [OpenAPI](openapi.json)
 
 ## Границы компонентов
 
@@ -30,7 +30,9 @@ flowchart TD
 | [Schedule](../WebApi/Features/Schedule) | — | Страница занятий с агрегатами мест |
 | [Analytics](../WebApi/Features/Analytics) | — | Суммы по дню и залу для администратора |
 
-Контроллеры отвечают за HTTP, извлечение идентификатора из JWT и проверку входа. FluentValidation проверяет положительное число мест. Привязка ASP.NET Core обрабатывает обязательность и формат. AutoMapper строит проекцию расписания через `ProjectTo`, остальные запросы используют явные выражения EF Core. [Модель](../DataAccessLayer/Entities) проверяет переходы состояния и остатки. [Слой записи](../DataAccessLayer/Bookings) задаёт транзакцию и порядок захвата строк.
+Контроллеры отвечают за HTTP и извлечение идентификатора из JWT. ASP.NET Core связывает параметры строки запроса с [ScheduleRequest](../WebApi/Features/Schedule/ScheduleRequest.cs) и [LoadRequest](../WebApi/Features/Analytics/LoadRequest.cs). [QueryDateBinder](../WebApi/Features/QueryDateBinder.cs) разбирает даты и время. [Фильтр](../WebApi/Features/QueryValidation.cs) вызывает FluentValidation для проверки интервала и отклоняет явно переданные пустые параметры. Проверка числа мест также использует FluentValidation.
+
+AutoMapper строит проекцию расписания через `ProjectTo`, остальные запросы используют явные выражения EF Core. [Модель](../DataAccessLayer/Entities) проверяет переходы состояния и остатки. [Слой записи](../DataAccessLayer/Bookings) задаёт транзакцию и порядок захвата строк.
 
 ## Что происходит при отмене
 

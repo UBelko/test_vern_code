@@ -26,7 +26,7 @@ public sealed class WaitlistEntry : IEntity
         lesson.EnsureOpen(now);
         if (seats <= free)
             throw new BookingConflict("seats-available");
-        // решение: невыполнимая группа навсегда задержала бы остальных.
+        // решение: отклоняем группу больше вместимости, чтобы она не заблокировала очередь.
         if (seats > lesson.Capacity)
             throw new BookingConflict("group-too-large");
 
@@ -56,7 +56,7 @@ public sealed class WaitlistEntry : IEntity
     {
         if (Status != Waiting || lesson.Id != ClassId || pass.UserId != UserId)
             throw new InvalidOperationException("Inconsistent waitlist promotion.");
-        // решение: платим при выдаче. Снимаем неоплатившую группу, чтобы не блокировать остальных.
+        // решение: если списание невозможно, снимаем заявку, чтобы следующая группа могла получить места.
         if (!pass.CanDebit(Seats, now))
         {
             Leave();

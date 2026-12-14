@@ -116,10 +116,70 @@ public sealed class HttpTests : ClubScenario
         });
     }
 
+    [TestMethod, TestCategory("Logging")]
+    public async Task StructuredEventsUseRouteTemplatesAndExcludeRequestSecrets()
+    {
+        var lines = new List<string>();
+        var events = new List<JsonNode>();
+        var logged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        string bearer = null!;
+        await WithServer(async (client, _, _) =>
+        {
+            var owner = await Login(client, 1);
+            bearer = client.DefaultRequestHeaders.Authorization!.Parameter!;
+            var classId = await NewClass(1);
+            var result = await Send(client, "/enrollments?extra=private-query", 409,
+                new { classId, seats = 2, extra = "private-body" }, "private-key");
+            Assert.AreEqual("capacity-exceeded", result["reason"]!.ToString());
+            var missing = await Send(client, "/enrollments/0", 404);
+            Assert.IsFalse(missing.ContainsKey("reason"));
+            await Send(client, "/enrollments", 404, new { classId = 0, seats = 1 }, "missing");
+            await Send(client, "/enrollments/waitlist/0/cancel", 404, post: true);
+            await Send(client, "/enrollments/private-segment", 400);
+            await Send(client, "/analytics/load", 403);
+            for (var i = 6; i < 60; i++)
+                await Send(client, "/enrollments/0", 404);
+            await Send(client, "/enrollments/0", 429);
+            await using var db = OpenDatabase();
+            Assert.IsFalse(await db.Enrollments.AnyAsync(x => x.ClassId == classId));
+            Assert.AreEqual(1, (await db.Passes.SingleAsync(x => x.UserId == owner)).RemainingVisits);
+            await logged.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        }, line =>
+        {
+            lines.Add(line);
+            if (!line.StartsWith('{'))
+                return;
+            var entry = JsonNode.Parse(line)!;
+            if (entry["EventId"]?.GetValue<int>() != 1000)
+                return;
+            events.Add(entry);
+            if (entry["State"]!["StatusCode"]!.GetValue<int>() == 429)
+                logged.TrySetResult();
+        });
+
+        var output = string.Join(Environment.NewLine, lines);
+        foreach (var secret in new[] { bearer, "private-key", "private-query", "private-body", "private-segment", "Password123!" })
+            Assert.IsFalse(output.Contains(secret, StringComparison.Ordinal));
+
+        Assert.AreEqual(62, events.Count);
+        var states = events.Select(x => x["State"]!).ToArray();
+        CollectionAssert.AreEquivalent(new[] { "Enrollment", "Class", "WaitlistEntry" },
+            states.Where(x => x["StatusCode"]!.GetValue<int>() == 404).Select(x => x["Reason"]!.ToString()).Distinct().ToArray());
+        var conflict = states.Single(x => x["StatusCode"]!.GetValue<int>() == 409);
+        Assert.AreEqual("capacity-exceeded", conflict["Reason"]!.GetValue<string>());
+        Assert.AreEqual("POST", conflict["Method"]!.GetValue<string>());
+        Assert.AreEqual("/enrollments", conflict["Route"]!.GetValue<string>());
+        Assert.IsTrue(conflict["ElapsedMs"]!.GetValue<double>() >= 0);
+        Assert.AreEqual("/enrollments/{id}", states.Single(x => x["StatusCode"]!.GetValue<int>() == 400)["Route"]!.ToString());
+        Assert.IsTrue(states.All(x => x["TraceId"]!.GetValue<string>().Length == 32));
+        Assert.AreEqual(states.Length, states.Select(x => x["TraceId"]!.ToString()).Distinct().Count());
+        Assert.AreEqual("Warning", events.Single(x => x["State"]!["StatusCode"]!.GetValue<int>() == 429)["LogLevel"]!.ToString());
+    }
+
     private static Task WithServer(Func<HttpClient, Task> scenario) =>
         WithServer((client, _, _) => scenario(client));
 
-    private static async Task WithServer(Func<HttpClient, Process, Task, Task> scenario)
+    private static async Task WithServer(Func<HttpClient, Process, Task, Task> scenario, Action<string>? observe = null)
     {
         var info = new ProcessStartInfo("dotnet", "WebApi.dll --urls http://127.0.0.1:0")
         {
@@ -137,7 +197,8 @@ public sealed class HttpTests : ClubScenario
             const string listening = "Now listening on: ";
             while (await server.StandardOutput.ReadLineAsync(timeout.Token) is { } line)
             {
-                if (!line.TrimStart().StartsWith(listening, StringComparison.Ordinal))
+                var messageText = line.StartsWith('{') ? JsonNode.Parse(line)?["Message"]?.ToString() : line.TrimStart();
+                if (messageText == null || !messageText.StartsWith(listening, StringComparison.Ordinal))
                     continue;
 
                 var stopping = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -145,6 +206,7 @@ public sealed class HttpTests : ClubScenario
                 {
                     while (await server.StandardOutput.ReadLineAsync() is { } message)
                     {
+                        observe?.Invoke(message);
                         if (message.Contains("Application is shutting down", StringComparison.Ordinal))
                             stopping.TrySetResult();
                     }
@@ -152,7 +214,7 @@ public sealed class HttpTests : ClubScenario
                 var drain = DrainOutput();
                 using var client = new HttpClient(new HttpClientHandler { UseProxy = false })
                 {
-                    BaseAddress = new Uri(line.Trim()[listening.Length..])
+                    BaseAddress = new Uri(messageText[listening.Length..])
                 };
                 await scenario(client, server, stopping.Task);
                 if (!server.HasExited)

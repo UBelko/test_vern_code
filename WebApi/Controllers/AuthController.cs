@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using WebApi.Auth;
+using WebApi.Features.Auth.Commands;
 
 namespace WebApi.Controllers;
 
 [ApiController]
 [Route("auth")]
-public sealed class AuthController(Login login) : ControllerBase
+public sealed class AuthController(LoginCommand command) : ControllerBase
 {
     [HttpPost("login")]
     [ProducesResponseType<LoginResponse>(200)]
@@ -13,7 +14,7 @@ public sealed class AuthController(Login login) : ControllerBase
     [ProducesResponseType(401)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken ct)
     {
-        var result = await login.ExecuteAsync(request, ct);
+        var result = await command.ExecuteAsync(request, ct);
         return result == null ? Unauthorized() : Ok(result);
     }
 }

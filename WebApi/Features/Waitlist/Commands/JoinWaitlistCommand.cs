@@ -1,13 +1,11 @@
 using DataAccessLayer.Bookings;
 using DataAccessLayer.Entities;
 using Microsoft.EntityFrameworkCore;
-using WebApi.Features.Enrollments;
+using WebApi.Features.Shared;
 
-namespace WebApi.Features.Waitlist;
+namespace WebApi.Features.Waitlist.Commands;
 
-public sealed record Queued(long Id, long ClassId, int Seats, int Position, DateTime CreatedAt);
-
-public sealed class JoinWaitlist(BookingTransactions transactions, TimeProvider clock)
+public sealed class JoinWaitlistCommand(BookingTransactions transactions, TimeProvider clock)
 {
     public async Task<Queued> ExecuteAsync(long userId, BookingInput input, string key, CancellationToken ct)
     {

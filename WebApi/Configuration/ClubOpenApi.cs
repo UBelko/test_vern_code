@@ -4,9 +4,10 @@ using Swashbuckle.AspNetCore.SwaggerGen;
 using WebApi.Auth;
 using WebApi.Features.Analytics;
 using WebApi.Features.Enrollments;
+using WebApi.Features.Shared;
 using WebApi.Features.Waitlist;
 
-namespace WebApi.Features;
+namespace WebApi.Configuration;
 
 internal static class SwaggerRegistration
 {

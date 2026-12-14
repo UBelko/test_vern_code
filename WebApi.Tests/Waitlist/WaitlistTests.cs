@@ -3,9 +3,9 @@ using DataAccessLayer;
 using DataAccessLayer.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using WebApi.Features.Enrollments;
 using WebApi.Features.Enrollments.Commands;
-using WebApi.Features.Waitlist;
+using WebApi.Features.Shared;
+using WebApi.Features.Waitlist.Commands;
 
 namespace WebApi.Tests.Waitlist;
 
@@ -97,7 +97,7 @@ public sealed class WaitlistTests : ClubScenario
         var options = new DbContextOptionsBuilder<ClubDbContext>()
             .UseNpgsql(TestDatabase.PostgresConnectionString)
             .AddInterceptors(new StopBeforePromotion());
-        var cancel = new CancelBooking(Transactions(options.Options), TimeProvider.System);
+        var cancel = new CancelBookingCommand(Transactions(options.Options), TimeProvider.System);
         await Assert.ThrowsExactlyAsync<IOException>(() => cancel.ExecuteAsync(ownerId, booking, default));
         await using var check = OpenDatabase();
         Assert.AreEqual("active", (await check.Enrollments.SingleAsync(x => x.ClassId == lesson)).Status);
@@ -121,9 +121,9 @@ public sealed class WaitlistTests : ClubScenario
         var booking = (await Book(owner, lesson))["id"]!.GetValue<long>();
         var input = new BookingInput { ClassId = lesson, Seats = 1 };
         var transactions = Transactions();
-        var exit = new LeaveWaitlist(transactions, TimeProvider.System);
-        var cancellation = new CancelBooking(transactions, TimeProvider.System);
-        var join = new JoinWaitlist(transactions, TimeProvider.System);
+        var exit = new LeaveWaitlistCommand(transactions, TimeProvider.System);
+        var cancellation = new CancelBookingCommand(transactions, TimeProvider.System);
+        var join = new JoinWaitlistCommand(transactions, TimeProvider.System);
         var entry = await join.ExecuteAsync(userId, input, "request", default);
         async Task<bool> Leave()
         {
@@ -161,7 +161,7 @@ public sealed class WaitlistTests : ClubScenario
         await Join(member, lesson, 2);
         var duplicate = await Send(member, "/enrollments/waitlist", 409, new { classId = lesson, seats = 2 }, "group");
         Assert.AreEqual("already-waiting", duplicate["reason"]!.ToString());
-        var resize = new ResizeBooking(Transactions(), TimeProvider.System);
+        var resize = new ResizeBookingCommand(Transactions(), TimeProvider.System);
         var card = await resize.ExecuteAsync(userId, booking, 1, default);
         Assert.AreEqual(1, card.Pass.RemainingVisits);
         await Send(member, $"/enrollments/{booking}/cancel", post: true);

@@ -4,7 +4,7 @@ using WebApi.Features.Waitlist;
 
 namespace WebApi.Features.Enrollments.Commands;
 
-public sealed class CancelBooking(BookingTransactions transactions, TimeProvider clock)
+public sealed class CancelBookingCommand(BookingTransactions transactions, TimeProvider clock)
 {
     public Task<Cancellation> ExecuteAsync(long userId, long id, CancellationToken ct) =>
         transactions.ExecuteAsync(async db =>

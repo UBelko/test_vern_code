@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
-using WebApi.Features.Enrollments;
 using WebApi.Features.Enrollments.Commands;
 using WebApi.Features.Enrollments.Queries;
+using WebApi.Features.Shared;
 
 namespace WebApi.Tests.Enrollments;
 
@@ -29,16 +29,16 @@ public sealed class ChangeTests : ClubScenario
         var clock = new Clock(now);
         var input = new BookingInput { ClassId = lesson, Seats = 2 };
         var transactions = Transactions();
-        var booking = await new CreateBooking(transactions, clock).ExecuteAsync(user, input, "boundary", default);
+        var booking = await new CreateBookingCommand(transactions, clock).ExecuteAsync(user, input, "boundary", default);
         clock.Now = now.AddTicks(elapsedTicks);
-        var refund = await new CancelBooking(transactions, clock).ExecuteAsync(user, booking.Id, default);
+        var refund = await new CancelBookingCommand(transactions, clock).ExecuteAsync(user, booking.Id, default);
         Assert.AreEqual(expected, refund.RefundedVisits);
         clock.Now = now.AddDays(1);
         await using var after = OpenDatabase();
         var restarted = Transactions();
-        Assert.AreEqual(refund, await new CancelBooking(restarted, clock).ExecuteAsync(user, booking.Id, default));
-        Assert.AreEqual(booking, await new CreateBooking(restarted, clock).ExecuteAsync(user, input, "boundary", default));
-        Assert.AreEqual(3 + expected, (await new GetBooking(after).ExecuteAsync(user, booking.Id, default)).Pass.RemainingVisits);
+        Assert.AreEqual(refund, await new CancelBookingCommand(restarted, clock).ExecuteAsync(user, booking.Id, default));
+        Assert.AreEqual(booking, await new CreateBookingCommand(restarted, clock).ExecuteAsync(user, input, "boundary", default));
+        Assert.AreEqual(3 + expected, (await new GetBookingQuery(after).ExecuteAsync(user, booking.Id, default)).Pass.RemainingVisits);
     }
 
     [TestMethod]

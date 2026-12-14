@@ -2,10 +2,11 @@ using DataAccessLayer.Entities;
 using DataAccessLayer.UnitOfWork;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using WebApi.Auth;
 
-namespace WebApi.Auth;
+namespace WebApi.Features.Auth.Commands;
 
-public sealed class Login(IUnitOfWork unitOfWork, IPasswordHasher<User> hasher, AccessTokenService tokens)
+public sealed class LoginCommand(IUnitOfWork unitOfWork, IPasswordHasher<User> hasher, AccessTokenService tokens)
 {
     public async Task<LoginResponse?> ExecuteAsync(LoginRequest request, CancellationToken ct)
     {

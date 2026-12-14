@@ -1,11 +1,9 @@
 using DataAccessLayer.Bookings;
 using Microsoft.EntityFrameworkCore;
 
-namespace WebApi.Features.Waitlist;
+namespace WebApi.Features.Waitlist.Commands;
 
-public sealed record LeftQueue(long Id, string Status);
-
-public sealed class LeaveWaitlist(BookingTransactions transactions, TimeProvider clock)
+public sealed class LeaveWaitlistCommand(BookingTransactions transactions, TimeProvider clock)
 {
     public Task<LeftQueue> ExecuteAsync(long userId, long id, CancellationToken ct) =>
         transactions.ExecuteAsync(async db =>

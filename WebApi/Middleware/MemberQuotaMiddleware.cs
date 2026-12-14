@@ -3,7 +3,7 @@ using DataAccessLayer;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
-using WebApi.Features;
+using WebApi.Features.Shared;
 
 namespace WebApi.Middleware;
 

@@ -1,14 +1,16 @@
 using DataAccessLayer.Bookings;
 using FluentValidation;
-using WebApi.Auth;
 using WebApi.Features.Analytics;
-using WebApi.Features.Enrollments;
+using WebApi.Features.Analytics.Queries;
+using WebApi.Features.Auth.Commands;
 using WebApi.Features.Enrollments.Commands;
 using WebApi.Features.Enrollments.Queries;
 using WebApi.Features.Schedule;
-using WebApi.Features.Waitlist;
+using WebApi.Features.Schedule.Queries;
+using WebApi.Features.Shared;
+using WebApi.Features.Waitlist.Commands;
 
-namespace WebApi.Features;
+namespace WebApi.Configuration;
 
 internal static class ClubFeatures
 {
@@ -20,15 +22,15 @@ internal static class ClubFeatures
         services.AddSingleton<IValidator<SeatInput>, SeatInputValidator>();
         services.AddSingleton<IValidator<LoadRequest>, LoadRequestValidator>();
         services.AddSingleton<IValidator<ScheduleRequest>, ScheduleRequestValidator>();
-        services.AddScoped<Login>();
+        services.AddScoped<LoginCommand>();
         services.AddScoped<BookingTransactions>();
-        services.AddScoped<CreateBooking>();
-        services.AddScoped<ResizeBooking>();
-        services.AddScoped<CancelBooking>();
-        services.AddScoped<GetBooking>();
-        services.AddScoped<JoinWaitlist>();
-        services.AddScoped<LeaveWaitlist>();
-        services.AddScoped<GetSchedule>();
-        services.AddScoped<GetLoad>();
+        services.AddScoped<CreateBookingCommand>();
+        services.AddScoped<ResizeBookingCommand>();
+        services.AddScoped<CancelBookingCommand>();
+        services.AddScoped<GetBookingQuery>();
+        services.AddScoped<JoinWaitlistCommand>();
+        services.AddScoped<LeaveWaitlistCommand>();
+        services.AddScoped<GetScheduleQuery>();
+        services.AddScoped<GetLoadQuery>();
     }
 }

@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WebApi.Features.Analytics.Queries;
+using WebApi.Features.Shared;
 
 namespace WebApi.Features.Analytics;
 
 [Authorize(Roles = AdminRole)]
 [Route("analytics/load")]
-public sealed class LoadController(GetLoad query) : ClubController
+public sealed class LoadController(GetLoadQuery query) : ClubController
 {
     [HttpGet]
     [TypeFilter<QueryValidation<LoadRequest>>]

@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebApi.Controllers;
 
-namespace WebApi.Features;
+namespace WebApi.Features.Shared;
 
 [ApiController]
 [Authorize]
@@ -10,5 +10,3 @@ namespace WebApi.Features;
 [ProducesResponseType(401)]
 [ProducesResponseType<ProblemDetails>(429)]
 public abstract class ClubController : BaseApiController;
-
-public sealed record RoomInfo(long Id, string Name);

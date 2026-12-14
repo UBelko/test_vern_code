@@ -1,7 +1,8 @@
 using AutoMapper;
 using DataAccessLayer.Entities;
+using WebApi.Features.Shared;
 
-namespace WebApi.Features.Schedule;
+namespace WebApi.Features.Schedule.Queries;
 
 public sealed class ScheduleProfile : Profile
 {

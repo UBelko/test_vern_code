@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
-namespace WebApi.Features;
+namespace WebApi.Features.Shared;
 
 public sealed class QueryDateBinder : IModelBinder
 {

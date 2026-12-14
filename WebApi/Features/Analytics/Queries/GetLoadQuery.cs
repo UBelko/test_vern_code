@@ -1,32 +1,16 @@
 using DataAccessLayer;
 using DataAccessLayer.Entities;
 using Microsoft.EntityFrameworkCore;
+using WebApi.Features.Shared;
 
-namespace WebApi.Features.Analytics;
+namespace WebApi.Features.Analytics.Queries;
 
-public sealed record LoadRow(DateOnly Date, RoomInfo Room, int ClassesCount, int TotalCapacity, int BookedSeats);
-
-public sealed record LoadReport(List<LoadRow> Items);
-
-public sealed class GetLoad(ClubDbContext db)
+public sealed class GetLoadQuery(ClubDbContext db)
 {
     public async Task<LoadReport> ExecuteAsync(LoadRequest request, CancellationToken ct)
     {
-        var first = request.From!.Value;
-        var last = request.To!.Value;
-        var roomId = request.RoomId;
-        var lower = first.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var classes = db.Classes.Where(x => x.StartsAt >= lower);
-        if (last != DateOnly.MaxValue)
-        {
-            var upper = last.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-            classes = classes.Where(x => x.StartsAt < upper);
-        }
-        if (roomId.HasValue)
-            classes = classes.Where(x => x.RoomId == roomId.Value);
-
         // решение: сначала суммируем места по занятию, чтобы не умножать вместимость на число броней.
-        var rows = await classes.Select(x => new
+        var rows = await FilterClasses(request).Select(x => new
         {
             Date = DateOnly.FromDateTime(x.StartsAt),
             x.RoomId,
@@ -40,5 +24,17 @@ public sealed class GetLoad(ClubDbContext db)
                 g.Count(), g.Sum(x => x.Capacity), g.Sum(x => x.Seats)))
             .ToListAsync(ct);
         return new LoadReport(rows);
+    }
+
+    private IQueryable<Class> FilterClasses(LoadRequest request)
+    {
+        var lower = request.From!.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var classes = db.Classes.Where(x => x.StartsAt >= lower);
+        if (request.To!.Value != DateOnly.MaxValue)
+        {
+            var upper = request.To.Value.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            classes = classes.Where(x => x.StartsAt < upper);
+        }
+        return request.RoomId is long roomId ? classes.Where(x => x.RoomId == roomId) : classes;
     }
 }

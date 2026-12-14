@@ -1,10 +1,11 @@
 using DataAccessLayer.Bookings;
 using DataAccessLayer.Entities;
 using Microsoft.EntityFrameworkCore;
+using WebApi.Features.Shared;
 
 namespace WebApi.Features.Enrollments.Commands;
 
-public sealed class CreateBooking(BookingTransactions transactions, TimeProvider clock)
+public sealed class CreateBookingCommand(BookingTransactions transactions, TimeProvider clock)
 {
     public async Task<BookingCreated> ExecuteAsync(long userId, BookingInput input, string key, CancellationToken ct)
     {

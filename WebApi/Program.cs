@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using StackExchange.Redis;
 using WebApi.Auth;
-using WebApi.Features;
+using WebApi.Configuration;
 using WebApi.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);

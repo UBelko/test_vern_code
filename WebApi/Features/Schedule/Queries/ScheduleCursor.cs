@@ -4,13 +4,14 @@ using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
 using WebApi.Auth;
 
-namespace WebApi.Features.Schedule;
+namespace WebApi.Features.Schedule.Queries;
 
 // решение: подпись связывает курсор с интервалом и залом, одинаковый ключ работает на всех хостах.
-internal sealed class ScheduleCursor(JwtOptions jwt, DateTime from, DateTime to, long? roomId)
+internal sealed class ScheduleCursor(JwtOptions jwt, ScheduleRequest request)
 {
     private readonly byte[] _key = HMACSHA256.HashData(Encoding.UTF8.GetBytes(jwt.Key),
-        Encoding.UTF8.GetBytes(FormattableString.Invariant($"schedule:{from.Ticks}:{to.Ticks}:{roomId}")));
+        Encoding.UTF8.GetBytes(FormattableString.Invariant(
+            $"schedule:{request.From!.Value.Ticks}:{request.To!.Value.Ticks}:{request.RoomId}")));
 
     public string Encode(DateTime start, long id)
     {

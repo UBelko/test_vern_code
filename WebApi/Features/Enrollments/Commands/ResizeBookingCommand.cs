@@ -4,7 +4,7 @@ using WebApi.Features.Waitlist;
 
 namespace WebApi.Features.Enrollments.Commands;
 
-public sealed class ResizeBooking(BookingTransactions transactions, TimeProvider clock)
+public sealed class ResizeBookingCommand(BookingTransactions transactions, TimeProvider clock)
 {
     public Task<BookingCard> ExecuteAsync(long userId, long id, int seats, CancellationToken ct) =>
         transactions.ExecuteAsync(async db =>
@@ -21,6 +21,6 @@ public sealed class ResizeBooking(BookingTransactions transactions, TimeProvider
 
             if (db.ChangeTracker.HasChanges())
                 await db.SaveChangesAsync(ct);
-            return await GetBooking.ReadAsync(db, userId, id, ct);
+            return await GetBookingQuery.ReadAsync(db, userId, id, ct);
         }, ct);
 }

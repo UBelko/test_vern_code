@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
+using WebApi.Features.Schedule.Queries;
+using WebApi.Features.Shared;
 
 namespace WebApi.Features.Schedule;
 
 [Route("schedule")]
-public sealed class ScheduleController(GetSchedule query) : ClubController
+public sealed class ScheduleController(GetScheduleQuery query) : ClubController
 {
     [HttpGet]
     [TypeFilter<QueryValidation<ScheduleRequest>>]

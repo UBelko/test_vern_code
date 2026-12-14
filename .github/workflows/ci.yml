@@ -1,0 +1,49 @@
+name: FitnessClub
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - name: Restore
+        run: |
+          dotnet tool restore
+          dotnet restore FitnessClub.sln
+      - name: Check formatting and compile
+        run: |
+          dotnet format FitnessClub.sln --no-restore --verify-no-changes --severity warn --exclude DataAccessLayer/Migrations
+          dotnet build FitnessClub.sln -c Release --no-restore
+      - name: Start dependencies and verify migrations
+        run: |
+          docker compose up -d --wait --wait-timeout 90
+          dotnet dotnet-ef migrations has-pending-model-changes --project DataAccessLayer --startup-project WebApi --configuration Release --no-build
+      - name: Run tests
+        run: |
+          dotnet test FitnessClub.sln --no-build -c Release --logger "trx;LogFileName=club.trx" --results-directory TestResults
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          results = ET.parse("TestResults/club.trx").findall(".//{*}UnitTestResult")
+          if not results or any(r.get("outcome") != "Passed" for r in results):
+              raise SystemExit("Empty or incomplete test run")
+          print(f"{len(results)} tests passed")
+          PY
+      - name: Publish API
+        run: dotnet publish WebApi -c Release --no-build -o artifacts/api
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fitnessclub
+          path: |
+            TestResults/*.trx
+            artifacts/api/
+      - name: Stop dependencies
+        if: always()
+        run: docker compose down

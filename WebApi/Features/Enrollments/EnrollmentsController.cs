@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace WebApi.Features.Enrollments;
 
@@ -10,7 +11,8 @@ public sealed class EnrollmentsController(BookingService bookings) : ClubControl
     [HttpPost]
     [ProducesResponseType<BookingCreated>(201)]
     [ProducesResponseType<ProblemDetails>(409)]
-    public async Task<IActionResult> Create(BookingInput input,
+    public async Task<IActionResult> Create(
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow), Required] BookingInput input,
         [FromHeader(Name = "Idempotency-Key"), Required] string key, CancellationToken ct)
     {
         return StatusCode(201, await bookings.CreateAsync(CurrentUserId, input, key, ct));
@@ -18,7 +20,8 @@ public sealed class EnrollmentsController(BookingService bookings) : ClubControl
 
     [HttpPost("{id}/seats")]
     [ProducesResponseType<ProblemDetails>(409)]
-    public Task<BookingCard> Resize(long id, SeatInput input, CancellationToken ct)
+    public Task<BookingCard> Resize(long id,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow), Required] SeatInput input, CancellationToken ct)
     {
         return bookings.ResizeAsync(CurrentUserId, id, input.Seats, ct);
     }
@@ -33,7 +36,8 @@ public sealed class EnrollmentsController(BookingService bookings) : ClubControl
     [HttpPost("waitlist")]
     [ProducesResponseType<Queued>(201)]
     [ProducesResponseType<ProblemDetails>(409)]
-    public async Task<IActionResult> Join(BookingInput input,
+    public async Task<IActionResult> Join(
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow), Required] BookingInput input,
         [FromHeader(Name = "Idempotency-Key"), Required] string key, CancellationToken ct)
     {
         return StatusCode(201, await bookings.JoinAsync(CurrentUserId, input, key, ct));

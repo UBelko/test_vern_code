@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using DataAccessLayer;
 using DataAccessLayer.Entities;
+using DataAccessLayer.Errors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using WebApi.Features.Enrollments.Commands;
@@ -132,7 +133,7 @@ public sealed class WaitlistTests : ClubScenario
                 await exit.ExecuteAsync(userId, entry.Id, default);
                 return true;
             }
-            catch (BookingConflict e) when (e.Reason == "already-promoted")
+            catch (BookingConflictException e) when (e.Reason == BookingConflictReason.AlreadyPromoted)
             {
                 return false;
             }

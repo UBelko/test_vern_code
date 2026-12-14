@@ -1,4 +1,5 @@
 using Common.Database.Interfaces;
+using DataAccessLayer.Errors;
 
 namespace DataAccessLayer.Entities;
 
@@ -25,9 +26,9 @@ public class Class : IEntity
     public void EnsureOpen(DateTime now)
     {
         if (IsCancelled)
-            throw new BookingConflict("class-cancelled");
+            throw new BookingConflictException(BookingConflictReason.ClassCancelled);
         if (StartsAt <= now)
-            throw new BookingConflict("class-started");
+            throw new BookingConflictException(BookingConflictReason.ClassStarted);
     }
 
     public bool CanAllocate(DateTime now) => !IsCancelled && StartsAt > now;

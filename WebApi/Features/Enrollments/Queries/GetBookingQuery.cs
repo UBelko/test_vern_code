@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using DataAccessLayer;
-using DataAccessLayer.Bookings;
 using DataAccessLayer.Entities;
+using DataAccessLayer.Errors;
 using Microsoft.EntityFrameworkCore;
 using WebApi.Features.Enrollments.Contracts;
 using WebApi.Features.Shared.Contracts;
@@ -18,7 +18,7 @@ public sealed class GetBookingQuery(ClubDbContext db)
         await context.Enrollments.IgnoreQueryFilters()
             .Where(x => x.Id == id && x.UserId == userId)
             .Join(context.Passes, x => x.UserId, p => p.UserId, CardProjection)
-            .SingleOrDefaultAsync(ct) ?? throw new BookingNotFound();
+            .SingleOrDefaultAsync(ct) ?? throw new BookingNotFoundException(BookingResource.Enrollment);
 
     private static readonly Expression<Func<Enrollment, Pass, BookingCard>> CardProjection = (booking, pass) =>
         new BookingCard(booking.Id, booking.Status, booking.Seats, booking.CreatedAt,

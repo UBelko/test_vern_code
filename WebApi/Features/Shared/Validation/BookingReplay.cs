@@ -1,4 +1,4 @@
-using DataAccessLayer.Entities;
+using DataAccessLayer.Errors;
 using WebApi.Features.Shared.Contracts;
 
 namespace WebApi.Features.Shared.Validation;
@@ -9,6 +9,6 @@ internal static class BookingReplay
     {
         // решение: повтор с другими значимыми полями отклоняем, чтобы ключ не обозначал две покупки.
         if (input.ClassId != originalClass || input.Seats != originalSeats)
-            throw new BookingConflict("idempotency-conflict");
+            throw new BookingConflictException(BookingConflictReason.IdempotencyConflict);
     }
 }

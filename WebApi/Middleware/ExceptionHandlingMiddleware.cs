@@ -1,5 +1,4 @@
-using DataAccessLayer.Bookings;
-using DataAccessLayer.Entities;
+using DataAccessLayer.Errors;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 
@@ -31,15 +30,15 @@ public class ExceptionHandlingMiddleware
             await Results.ValidationProblem(error.Errors.GroupBy(x => x.PropertyName)
                 .ToDictionary(g => g.Key, g => g.Select(x => x.ErrorMessage).ToArray())).ExecuteAsync(context);
         }
-        catch (BookingNotFound) when (!context.Response.HasStarted)
+        catch (BookingNotFoundException) when (!context.Response.HasStarted)
         {
             await Results.Problem(statusCode: 404).ExecuteAsync(context);
         }
-        catch (BookingConflict error) when (!context.Response.HasStarted)
+        catch (BookingConflictException error) when (!context.Response.HasStarted)
         {
             await Results.Problem(statusCode: 409, extensions: new Dictionary<string, object?>
             {
-                ["reason"] = error.Reason
+                ["reason"] = error.Reason.Code
             }).ExecuteAsync(context);
         }
         catch (Exception exception)

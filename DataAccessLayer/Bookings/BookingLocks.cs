@@ -2,11 +2,10 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using DataAccessLayer.Entities;
+using DataAccessLayer.Errors;
 using Microsoft.EntityFrameworkCore;
 
 namespace DataAccessLayer.Bookings;
-
-public sealed class BookingNotFound : Exception;
 
 public static class BookingLocks
 {
@@ -22,12 +21,14 @@ public static class BookingLocks
     // решение: блокируем занятие до подсчёта мест, затем абонементы, общие для разных занятий.
     public static async Task<Class> LockClassAsync(this ClubDbContext db, long id, CancellationToken ct) =>
         await db.Classes.FromSql($"SELECT * FROM classes WHERE id = {id} FOR UPDATE")
-            .IgnoreQueryFilters().SingleOrDefaultAsync(ct) ?? throw new BookingNotFound();
+            .IgnoreQueryFilters().SingleOrDefaultAsync(ct)
+            ?? throw new BookingNotFoundException(BookingResource.Class);
 
     public static async Task<Enrollment> LockBookingAsync(this ClubDbContext db, long userId, long id, CancellationToken ct)
     {
         var owned = db.Enrollments.Where(x => x.Id == id && x.UserId == userId);
-        var classId = await owned.Select(x => (long?)x.ClassId).SingleOrDefaultAsync(ct) ?? throw new BookingNotFound();
+        var classId = await owned.Select(x => (long?)x.ClassId).SingleOrDefaultAsync(ct)
+            ?? throw new BookingNotFoundException(BookingResource.Enrollment);
         var lesson = await db.LockClassAsync(classId, ct);
         var booking = await owned.SingleAsync(ct);
         booking.Class = lesson;

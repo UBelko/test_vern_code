@@ -1,4 +1,5 @@
 using Common.Database.Interfaces;
+using DataAccessLayer.Errors;
 
 namespace DataAccessLayer.Entities;
 
@@ -25,10 +26,10 @@ public sealed class WaitlistEntry : IEntity
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seats);
         lesson.EnsureOpen(now);
         if (seats <= free)
-            throw new BookingConflict("seats-available");
+            throw new BookingConflictException(BookingConflictReason.SeatsAvailable);
         // решение: отклоняем группу больше вместимости, чтобы она не заблокировала очередь.
         if (seats > lesson.Capacity)
-            throw new BookingConflict("group-too-large");
+            throw new BookingConflictException(BookingConflictReason.GroupTooLarge);
 
         return new WaitlistEntry
         {
@@ -45,7 +46,7 @@ public sealed class WaitlistEntry : IEntity
     {
         // решение: выход после выдачи не должен отменять уже созданную бронь.
         if (Status == Promoted)
-            throw new BookingConflict("already-promoted");
+            throw new BookingConflictException(BookingConflictReason.AlreadyPromoted);
         if (Status == Cancelled)
             return false;
         Status = Cancelled;

@@ -1,5 +1,6 @@
 using DataAccessLayer.Bookings;
 using DataAccessLayer.Entities;
+using DataAccessLayer.Errors;
 using Microsoft.EntityFrameworkCore;
 using WebApi.Features.Shared.Contracts;
 using WebApi.Features.Shared.Validation;
@@ -27,7 +28,7 @@ public sealed class JoinWaitlistCommand(BookingTransactions transactions, TimePr
             lesson.EnsureOpen(now);
             var waiting = db.WaitingFor(lesson.Id);
             if (await waiting.AnyAsync(x => x.UserId == userId, ct))
-                throw new BookingConflict("already-waiting");
+                throw new BookingConflictException(BookingConflictReason.AlreadyWaiting);
             var free = await db.FreeSeatsAsync(lesson, ct);
             var position = await waiting.CountAsync(ct) + 1;
             var created = WaitlistEntry.Join(lesson, userId, input.Seats, free, position, hash, now);

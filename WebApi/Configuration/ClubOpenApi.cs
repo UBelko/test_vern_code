@@ -1,3 +1,4 @@
+using DataAccessLayer.Errors;
 using Microsoft.OpenApi.Any;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
@@ -8,6 +9,7 @@ using WebApi.Features.Enrollments.Contracts;
 using WebApi.Features.Shared;
 using WebApi.Features.Shared.Contracts;
 using WebApi.Features.Waitlist;
+using static DataAccessLayer.Errors.BookingConflictReason;
 
 namespace WebApi.Configuration;
 
@@ -86,7 +88,7 @@ public sealed class ClubOpenApi : IOperationFilter, ISchemaFilter, IDocumentFilt
                         ["reason"] = new OpenApiSchema
                         {
                             Type = "string",
-                            Enum = Reasons(context).Select(x => (IOpenApiAny)new OpenApiString(x)).ToList()
+                            Enum = Reasons(context).Select(x => (IOpenApiAny)new OpenApiString(x.Code)).ToList()
                         }
                     }
                 }
@@ -102,17 +104,16 @@ public sealed class ClubOpenApi : IOperationFilter, ISchemaFilter, IDocumentFilt
         }
     }
 
-    private static string[] Reasons(OperationFilterContext context) => context.MethodInfo.Name switch
+    private static BookingConflictReason[] Reasons(OperationFilterContext context) => context.MethodInfo.Name switch
     {
         nameof(EnrollmentsController.Create) =>
-            ["capacity-exceeded", "pass-exhausted", "pass-expired", "class-started", "class-cancelled", "idempotency-conflict"],
+            [CapacityExceeded, PassExhausted, PassExpired, ClassStarted, ClassCancelled, IdempotencyConflict],
         nameof(EnrollmentsController.Resize) =>
-            ["capacity-exceeded", "pass-exhausted", "pass-expired", "class-started", "class-cancelled",
-                "enrollment-cancelled", "pass-balance-overflow"],
-        nameof(EnrollmentsController.Cancel) => ["class-started", "pass-balance-overflow"],
+            [CapacityExceeded, PassExhausted, PassExpired, ClassStarted, ClassCancelled, EnrollmentCancelled, PassBalanceOverflow],
+        nameof(EnrollmentsController.Cancel) => [ClassStarted, PassBalanceOverflow],
         nameof(WaitlistController.Join) =>
-            ["seats-available", "already-waiting", "class-started", "class-cancelled", "group-too-large", "idempotency-conflict"],
-        nameof(WaitlistController.Leave) => ["already-promoted"],
+            [SeatsAvailable, AlreadyWaiting, ClassStarted, ClassCancelled, GroupTooLarge, IdempotencyConflict],
+        nameof(WaitlistController.Leave) => [AlreadyPromoted],
         _ => []
     };
 

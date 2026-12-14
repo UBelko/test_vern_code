@@ -1,4 +1,5 @@
 using DataAccessLayer.Bookings;
+using DataAccessLayer.Errors;
 using Microsoft.EntityFrameworkCore;
 using WebApi.Features.Waitlist.Contracts;
 
@@ -10,7 +11,8 @@ public sealed class LeaveWaitlistCommand(BookingTransactions transactions, TimeP
         transactions.ExecuteAsync(async db =>
         {
             var owned = db.Waitlist.Where(x => x.Id == id && x.UserId == userId);
-            var classId = await owned.Select(x => (long?)x.ClassId).SingleOrDefaultAsync(ct) ?? throw new BookingNotFound();
+            var classId = await owned.Select(x => (long?)x.ClassId).SingleOrDefaultAsync(ct)
+            ?? throw new BookingNotFoundException(BookingResource.WaitlistEntry);
             var lesson = await db.LockClassAsync(classId, ct);
             var entry = await owned.SingleAsync(ct);
             // решение: после выхода первой группы оставшихся мест может хватить следующей.

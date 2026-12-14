@@ -1,4 +1,5 @@
 using Common.Database.Interfaces;
+using DataAccessLayer.Errors;
 
 namespace DataAccessLayer.Entities;
 
@@ -33,7 +34,7 @@ public class Enrollment : IEntity
     {
         lesson.EnsureOpen(now);
         if (seats > free)
-            throw new BookingConflict("capacity-exceeded");
+            throw new BookingConflictException(BookingConflictReason.CapacityExceeded);
         pass.Debit(seats, now);
         return new Enrollment
         {
@@ -53,13 +54,13 @@ public class Enrollment : IEntity
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seats);
         if (Status == Cancelled)
-            throw new BookingConflict("enrollment-cancelled");
+            throw new BookingConflictException(BookingConflictReason.EnrollmentCancelled);
         Class.EnsureOpen(now);
         var delta = seats - Seats;
         if (delta > 0)
         {
             if (delta > free)
-                throw new BookingConflict("capacity-exceeded");
+                throw new BookingConflictException(BookingConflictReason.CapacityExceeded);
             if (payer?.UserId != UserId)
                 throw new InvalidOperationException("The pass must belong to the booking owner.");
             payer.Debit(delta, now);

@@ -106,4 +106,67 @@ public sealed class WaitlistTests : ClubScenario
         Assert.AreEqual(waiterId, await check.Enrollments.Where(x => x.ClassId == lesson && x.Status == "active")
             .Select(x => x.UserId).SingleAsync());
     }
+
+    [TestMethod]
+    public async Task ExitAndPromotionCannotBothWin()
+    {
+        await using var app = new ApiApplicationFactory();
+        using var owner = app.CreateClient();
+        using var member = app.CreateClient();
+        var ownerId = await Login(owner);
+        var userId = await Login(member);
+        var lesson = await NewClass(1);
+        var booking = (await Book(owner, lesson))["id"]!.GetValue<long>();
+        var input = new BookingInput { ClassId = lesson, Seats = 1 };
+        await using var left = OpenDatabase();
+        await using var right = OpenDatabase();
+        var exit = new BookingService(left, TimeProvider.System);
+        var cancellation = new BookingService(right, TimeProvider.System);
+        var entry = await exit.JoinAsync(userId, input, "request", default);
+        left.ChangeTracker.Clear();
+        async Task<bool> Leave()
+        {
+            try
+            {
+                await exit.LeaveAsync(userId, entry.Id, default);
+                return true;
+            }
+            catch (BookingException e) when (e.Reason == "already-promoted")
+            {
+                return false;
+            }
+        }
+
+        var cancel = cancellation.CancelAsync(ownerId, booking, default);
+        var leaving = Leave();
+        await Task.WhenAll(cancel, leaving);
+        var exited = await leaving;
+        await using var check = OpenDatabase();
+        Assert.AreEqual(exited ? "cancelled" : "promoted", (await check.Waitlist.SingleAsync(x => x.Id == entry.Id)).Status);
+        Assert.AreEqual(exited ? 5 : 4, (await check.Passes.SingleAsync(x => x.UserId == userId)).RemainingVisits);
+        Assert.AreEqual(exited ? 0 : 1, await check.Enrollments.CountAsync(x => x.ClassId == lesson && x.Status == "active"));
+    }
+
+    [TestMethod]
+    public async Task PromotionUsesTheRefundWhenOwnerAlsoWaitsForGuests()
+    {
+        await using var app = new ApiApplicationFactory();
+        using var member = app.CreateClient();
+        var userId = await Login(member, 2);
+        var lesson = await NewClass(2);
+        var booking = (await Book(member, lesson, 2))["id"]!.GetValue<long>();
+        var oversized = await Send(member, "/enrollments/waitlist", 409, new { classId = lesson, seats = 3 }, "group");
+        Assert.AreEqual("group-too-large", oversized["reason"]!.ToString());
+        await Join(member, lesson, 2);
+        var duplicate = await Send(member, "/enrollments/waitlist", 409, new { classId = lesson, seats = 2 }, "group");
+        Assert.AreEqual("already-waiting", duplicate["reason"]!.ToString());
+        await using var db = OpenDatabase();
+        var service = new BookingService(db, TimeProvider.System);
+        var card = await service.ResizeAsync(userId, booking, 1, default);
+        Assert.AreEqual(1, card.Pass.RemainingVisits);
+        await Send(member, $"/enrollments/{booking}/cancel", post: true);
+        await using var check = OpenDatabase();
+        Assert.AreEqual(0, (await check.Passes.SingleAsync(x => x.UserId == userId)).RemainingVisits);
+        Assert.AreEqual(2, (await check.Enrollments.SingleAsync(x => x.ClassId == lesson && x.Status == "active")).Seats);
+    }
 }

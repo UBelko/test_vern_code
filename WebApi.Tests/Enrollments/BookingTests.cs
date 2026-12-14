@@ -65,4 +65,31 @@ public sealed class BookingTests : ClubScenario
         Assert.AreEqual(lastSeat ? 9 : 5, await db.Passes.Where(x => x.UserId == userId || x.UserId == otherId)
             .SumAsync(x => x.RemainingVisits));
     }
+
+    [TestMethod]
+    [DataRow(true, 60, 1, 0, "class-cancelled")]
+    [DataRow(false, -1, 1, 0, "class-started")]
+    [DataRow(false, 60, 0, 0, "pass-exhausted")]
+    [DataRow(false, 60, 1, -1, "pass-expired")]
+    public async Task RejectionLeavesNoReceiptOrDebit(bool cancelled, int minutes, int visits, int expiry, string reason)
+    {
+        await using var app = new ApiApplicationFactory();
+        using var member = app.CreateClient();
+        var user = await Login(member, visits);
+        var classId = await NewClass(1, DateTime.UtcNow.AddMinutes(minutes), cancelled);
+        await using var db = OpenDatabase();
+        var pass = await db.Passes.SingleAsync(x => x.UserId == user);
+        pass.ValidUntil = pass.ValidUntil.AddDays(expiry);
+        await db.SaveChangesAsync();
+        var error = await Send(member, "/enrollments", 409, new { classId, seats = 1 }, "retry");
+        Assert.AreEqual(reason, error["reason"]!.ToString());
+        await db.Entry(pass).ReloadAsync();
+        Assert.AreEqual(visits, pass.RemainingVisits);
+        Assert.IsFalse(await db.Enrollments.AnyAsync(x => x.UserId == user));
+        Assert.IsFalse(await db.Waitlist.AnyAsync(x => x.UserId == user));
+        pass.ValidUntil = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1));
+        pass.RemainingVisits = 1;
+        await db.SaveChangesAsync();
+        await Book(member, await NewClass(), 1, "retry");
+    }
 }

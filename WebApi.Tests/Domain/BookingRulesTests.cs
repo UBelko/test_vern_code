@@ -2,7 +2,7 @@ using DataAccessLayer.Entities;
 
 namespace WebApi.Tests.Domain;
 
-[TestClass]
+[TestClass, TestCategory("Unit"), TestCategory("Domain")]
 public sealed class BookingRulesTests
 {
     private static readonly DateTime Now = new DateTime(2026, 12, 14, 8, 0, 0, DateTimeKind.Utc).AddTicks(19);
@@ -12,7 +12,7 @@ public sealed class BookingRulesTests
     private static Pass Membership(int visits) =>
         new() { UserId = 7, ValidUntil = DateOnly.FromDateTime(Now), RemainingVisits = visits };
 
-    [TestMethod]
+    [TestMethod, TestCategory("Enrollments")]
     public void ResizeAndCancelPreserveTheOriginalPurchase()
     {
         var pass = Membership(4);
@@ -27,7 +27,7 @@ public sealed class BookingRulesTests
         Assert.AreEqual(3, booking.RefundedVisits);
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("Enrollments")]
     public void InvalidOwnerCannotPayForAnIncrease()
     {
         var pass = Membership(4);
@@ -40,7 +40,7 @@ public sealed class BookingRulesTests
         Assert.AreEqual(4, other.RemainingVisits);
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("Waitlist")]
     public void ExpiredPassStopsPromotionWithoutDebit()
     {
         var lesson = Lesson();

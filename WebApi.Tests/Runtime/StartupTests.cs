@@ -4,10 +4,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Npgsql;
 
-namespace WebApi.Tests;
+namespace WebApi.Tests.Runtime;
 
-[TestClass]
-public sealed class StartupTests
+[TestClass, TestCategory("Integration"), TestCategory("Startup"), TestCategory("Concurrency")]
+public sealed class StartupTests : ClubScenario
 {
     private sealed class StopAfterUsers : SaveChangesInterceptor
     {

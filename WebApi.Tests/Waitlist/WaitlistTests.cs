@@ -9,7 +9,7 @@ using WebApi.Features.Waitlist.Commands;
 
 namespace WebApi.Tests.Waitlist;
 
-[TestClass]
+[TestClass, TestCategory("Integration"), TestCategory("Waitlist")]
 public sealed class WaitlistTests : ClubScenario
 {
     private static Task<JsonObject> Join(HttpClient client, long classId, int seats = 1, string key = "line") =>
@@ -45,7 +45,7 @@ public sealed class WaitlistTests : ClubScenario
         Assert.AreEqual(2, await db.Enrollments.Where(x => x.ClassId == lesson).SumAsync(x => x.Seats));
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("Concurrency")]
     public async Task ExhaustedMemberIsSkippedAndReplayDoesNotPromoteTwice()
     {
         await using var app = new ApiApplicationFactory();
@@ -83,7 +83,7 @@ public sealed class WaitlistTests : ClubScenario
         }
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("Rollback")]
     public async Task FailureInsideCancellationRollsBackBeforeRetry()
     {
         await using var app = new ApiApplicationFactory();
@@ -109,7 +109,7 @@ public sealed class WaitlistTests : ClubScenario
             .Select(x => x.UserId).SingleAsync());
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("Concurrency")]
     public async Task ExitAndPromotionCannotBothWin()
     {
         await using var app = new ApiApplicationFactory();

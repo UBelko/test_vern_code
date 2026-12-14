@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace WebApi.Tests.Analytics;
 
-[TestClass]
+[TestClass, TestCategory("Integration"), TestCategory("Analytics")]
 public sealed class LoadTests : ClubScenario
 {
     [TestMethod]

@@ -21,10 +21,10 @@ build:
 run: up
 	dotnet run --project WebApi --urls http://localhost:$(PORT)
 
-test: up
+test:
 	dotnet test
 
-check: up
+check:
 	sh deployments/verify.sh
 
 image:

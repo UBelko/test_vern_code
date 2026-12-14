@@ -2,10 +2,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace WebApi.Tests.Enrollments;
 
-[TestClass]
+[TestClass, TestCategory("Integration"), TestCategory("Enrollments")]
 public sealed class RefundTests : ClubScenario
 {
-    [TestMethod]
+    [TestMethod, TestCategory("Rollback")]
     [DataRow(true)]
     [DataRow(false)]
     public async Task ExternalTopUpCannotOverflowRefundOrPartiallyReleaseSeats(bool cancel)

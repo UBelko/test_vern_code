@@ -2,10 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using WebApi.Auth;
 
-namespace WebApi.Tests;
+namespace WebApi.Tests.Runtime;
 
-[TestClass]
-public sealed class SmokeTests
+[TestClass, TestCategory("Integration"), TestCategory("Smoke")]
+public sealed class SmokeTests : ClubScenario
 {
     [TestMethod]
     public async Task OriginalHealthAndLoginRemainAvailable()

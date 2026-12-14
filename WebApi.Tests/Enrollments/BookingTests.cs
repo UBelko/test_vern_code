@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace WebApi.Tests.Enrollments;
 
-[TestClass]
+[TestClass, TestCategory("Integration"), TestCategory("Enrollments")]
 public sealed class BookingTests : ClubScenario
 {
-    [TestMethod]
+    [TestMethod, TestCategory("Concurrency")]
     public async Task ParallelReplayChargesOnceAndCardTracksOtherBookings()
     {
         await using var app = new ApiApplicationFactory();
@@ -30,7 +30,7 @@ public sealed class BookingTests : ClubScenario
         Assert.AreEqual(2, (await db.Passes.SingleAsync(x => x.UserId == userId)).RemainingVisits);
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("Concurrency")]
     [DataRow(true)]
     [DataRow(false)]
     public async Task RaceProtectsBothCapacityAndPass(bool lastSeat)

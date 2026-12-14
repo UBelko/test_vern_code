@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 namespace WebApi.Tests.Enrollments;
 
-[TestClass]
+[TestClass, TestCategory("Integration"), TestCategory("Enrollments"), TestCategory("Contract")]
 public sealed class ValidationTests : ClubScenario
 {
     [TestMethod]

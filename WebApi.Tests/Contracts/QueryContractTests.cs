@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
 
-namespace WebApi.Tests;
+namespace WebApi.Tests.Contracts;
 
-[TestClass]
+[TestClass, TestCategory("Integration"), TestCategory("Contract")]
 public sealed class QueryContractTests : ClubScenario
 {
     [TestMethod]
@@ -30,7 +30,7 @@ public sealed class QueryContractTests : ClubScenario
         await Send(client, $"{path}?request.from={from}&request.to={to}", 400);
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("Analytics")]
     public async Task LoadRequiresCalendarDatesAndAcceptsOneDay()
     {
         await using var app = new ApiApplicationFactory();
@@ -42,7 +42,7 @@ public sealed class QueryContractTests : ClubScenario
             await Send(client, prefix + to, 400);
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("Schedule")]
     public async Task ScheduleComparesInstantsInUtcAndMaintainsPageSize()
     {
         await using var app = new ApiApplicationFactory();

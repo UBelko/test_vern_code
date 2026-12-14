@@ -6,7 +6,7 @@ using WebApi.Features.Schedule;
 
 namespace WebApi.Tests.Schedule;
 
-[TestClass]
+[TestClass, TestCategory("Integration"), TestCategory("Schedule")]
 public sealed class ScheduleTests : ClubScenario
 {
     [TestMethod]
@@ -49,6 +49,8 @@ public sealed class ScheduleTests : ClubScenario
         Assert.AreEqual(secondId, last["items"]![0]!["classId"]!.GetValue<long>());
         Assert.IsTrue(last.ContainsKey("continuationToken"));
         Assert.IsNull(last["continuationToken"]);
+        var shifted = path.Replace(at.AddTicks(1).ToString("O"), at.AddTicks(2).ToString("O"));
+        await Send(member, shifted + "&continuationToken=" + token, 400);
         var bad = (token[0] == 'A' ? "B" : "A") + token[1..];
         await Send(member, path + "&continuationToken=" + bad, 400);
         var room = await db.Classes.Where(x => x.Id == firstId).Select(x => x.RoomId).SingleAsync();
@@ -57,7 +59,7 @@ public sealed class ScheduleTests : ClubScenario
         Assert.AreEqual(0, empty["items"]!.AsArray().Count);
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("Contract")]
     [DataRow("limit=0")]
     [DataRow("limit=101")]
     [DataRow("limit=")]

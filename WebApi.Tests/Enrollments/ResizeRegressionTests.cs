@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace WebApi.Tests.Enrollments;
 
-[TestClass]
+[TestClass, TestCategory("Integration"), TestCategory("Enrollments")]
 public sealed class ResizeRegressionTests : ClubScenario
 {
     [TestMethod]

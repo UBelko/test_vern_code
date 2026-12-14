@@ -1,9 +1,9 @@
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 
-namespace WebApi.Tests;
+namespace WebApi.Tests.Contracts;
 
-[TestClass]
+[TestClass, TestCategory("Integration"), TestCategory("Contract")]
 public sealed class ContractTests : ClubScenario
 {
     [TestMethod]

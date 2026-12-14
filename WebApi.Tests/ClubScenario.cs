@@ -11,6 +11,9 @@ namespace WebApi.Tests;
 
 public abstract class ClubScenario
 {
+    [TestInitialize]
+    public Task StartServicesAsync() => TestDatabase.EnsureStartedAsync();
+
     protected sealed class Factory(DbContextOptions<ClubDbContext> options) : IDbContextFactory<ClubDbContext>
     {
         public ClubDbContext CreateDbContext() => new(options);

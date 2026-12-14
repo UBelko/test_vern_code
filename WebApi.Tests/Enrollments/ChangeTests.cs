@@ -6,7 +6,7 @@ using WebApi.Features.Shared;
 
 namespace WebApi.Tests.Enrollments;
 
-[TestClass]
+[TestClass, TestCategory("Integration"), TestCategory("Enrollments")]
 public sealed class ChangeTests : ClubScenario
 {
     private sealed class Clock(DateTimeOffset now) : TimeProvider
@@ -66,7 +66,7 @@ public sealed class ChangeTests : ClubScenario
         Assert.AreEqual(3, card["pass"]!["remainingVisits"]!.GetValue<int>());
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("Concurrency")]
     public async Task CancelledLessonStaysVisibleAndRefundsAfterStart()
     {
         await using var app = new ApiApplicationFactory();

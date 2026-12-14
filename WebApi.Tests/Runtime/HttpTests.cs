@@ -4,12 +4,12 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace WebApi.Tests;
+namespace WebApi.Tests.Runtime;
 
-[TestClass]
+[TestClass, TestCategory("E2E"), TestCategory("Runtime")]
 public sealed class HttpTests : ClubScenario
 {
-    [TestMethod]
+    [TestMethod, TestCategory("Waitlist")]
     public async Task RestartPreservesReceiptsAndQueuePromotionOnRealHttp()
     {
         JsonObject receipt = null!;
@@ -55,7 +55,7 @@ public sealed class HttpTests : ClubScenario
         Assert.AreEqual(3, (await db.Passes.SingleAsync(x => x.UserId == promoted.UserId)).RemainingVisits);
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("Concurrency"), TestCategory("Enrollments")]
     public async Task ParallelRequestsAcrossTwoProcessesShareOneReceiptAndOneDebit()
     {
         await WithServer(first => WithServer(async second =>
@@ -72,7 +72,7 @@ public sealed class HttpTests : ClubScenario
         }));
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("Concurrency"), TestCategory("Shutdown")]
     public async Task SigtermDrainsAnInFlightBookingBeforeProcessExit()
     {
         if (OperatingSystem.IsWindows())

@@ -1,8 +1,8 @@
 using System.Net.Http.Headers;
 
-namespace WebApi.Tests;
+namespace WebApi.Tests.Runtime;
 
-[TestClass]
+[TestClass, TestCategory("Integration"), TestCategory("Quota")]
 public sealed class QuotaTests : ClubScenario
 {
     [TestMethod]

@@ -30,6 +30,22 @@ public sealed class EnrollmentsController(BookingService bookings) : ClubControl
         return bookings.CancelAsync(CurrentUserId, id, ct);
     }
 
+    [HttpPost("waitlist")]
+    [ProducesResponseType<Queued>(201)]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public async Task<IActionResult> Join(BookingInput input,
+        [FromHeader(Name = "Idempotency-Key"), Required] string key, CancellationToken ct)
+    {
+        return StatusCode(201, await bookings.JoinAsync(CurrentUserId, input, key, ct));
+    }
+
+    [HttpPost("waitlist/{id}/cancel")]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public Task<LeftQueue> Leave(long id, CancellationToken ct)
+    {
+        return bookings.LeaveAsync(CurrentUserId, id, ct);
+    }
+
     [HttpGet("{id}")]
     public Task<BookingCard> Get(long id, CancellationToken ct)
     {

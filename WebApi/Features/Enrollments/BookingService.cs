@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace WebApi.Features.Enrollments;
 
-public sealed class BookingService(ClubDbContext db, TimeProvider clock)
+public sealed partial class BookingService(ClubDbContext db, TimeProvider clock)
 {
     public async Task<BookingCreated> CreateAsync(long userId, BookingInput input, string key, CancellationToken ct)
     {
@@ -44,15 +44,18 @@ public sealed class BookingService(ClubDbContext db, TimeProvider clock)
         var now = clock.GetUtcNow().UtcDateTime;
         CheckClass(lesson, now);
         var delta = seats - booking.Seats;
-        if (delta != 0)
+        if (delta > 0)
         {
             var pass = await LockPassAsync(userId, ct);
-            if (delta > 0)
-                CheckPurchase(pass, delta, await FreeSeatsAsync(lesson, ct), now);
-
+            CheckPurchase(pass, delta, await FreeSeatsAsync(lesson, ct), now);
             pass.RemainingVisits -= delta;
             booking.Seats = seats;
             await db.SaveChangesAsync(ct);
+        }
+        else if (delta < 0)
+        {
+            booking.Seats = seats;
+            await ReleaseAsync(lesson, now, userId, -delta, ct);
         }
 
         var card = await CardAsync(userId, id, ct);
@@ -72,16 +75,10 @@ public sealed class BookingService(ClubDbContext db, TimeProvider clock)
             throw new BookingException("class-started");
 
         var refund = lesson.IsCancelled || lesson.StartsAt - now >= TimeSpan.FromHours(2) ? booking.Seats : 0;
-        if (refund > 0)
-        {
-            var pass = await LockPassAsync(userId, ct);
-            pass.RemainingVisits += refund;
-        }
-
         booking.Status = "cancelled";
         booking.CancelledAt = StoredTime(now);
         booking.RefundedVisits = refund;
-        await db.SaveChangesAsync(ct);
+        await ReleaseAsync(lesson, now, userId, refund, ct);
         await transaction.CommitAsync(ct);
         return new Cancellation(id, booking.Status, refund);
     }

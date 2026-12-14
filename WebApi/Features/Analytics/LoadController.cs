@@ -39,13 +39,13 @@ public sealed class LoadController(ClubDbContext db) : ClubController
 
         // решение: сначала суммируем места по занятию, чтобы не умножать вместимость на число броней.
         var rows = await classes.Select(x => new
-            {
-                Date = DateOnly.FromDateTime(x.StartsAt),
-                x.RoomId,
-                x.Room.Name,
-                x.Capacity,
-                Seats = x.Enrollments.Where(e => e.Status == "active").Sum(e => e.Seats)
-            })
+        {
+            Date = DateOnly.FromDateTime(x.StartsAt),
+            x.RoomId,
+            x.Room.Name,
+            x.Capacity,
+            Seats = x.Enrollments.Where(e => e.Status == "active").Sum(e => e.Seats)
+        })
             .GroupBy(x => new { x.Date, x.RoomId, x.Name })
             .OrderBy(g => g.Key.Date).ThenBy(g => g.Key.RoomId)
             .Select(g => new LoadRow(g.Key.Date, new RoomInfo(g.Key.RoomId, g.Key.Name),

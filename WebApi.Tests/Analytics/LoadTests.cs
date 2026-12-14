@@ -20,7 +20,12 @@ public sealed class LoadTests : ClubScenario
         var room = await db.Classes.Where(x => x.Id == id).Select(x => x.RoomId).SingleAsync();
         Class Extra(DateTime at, bool cancelled = false) => new()
         {
-            RoomId = room, Capacity = 12, StartsAt = at, DurationMinutes = 90, Title = "Climbing", IsCancelled = cancelled
+            RoomId = room,
+            Capacity = 12,
+            StartsAt = at,
+            DurationMinutes = 90,
+            Title = "Climbing",
+            IsCancelled = cancelled
         };
         db.Classes.AddRange(Extra(day.AddHours(23)), Extra(day.AddHours(12), true), Extra(day.AddDays(1)));
         await db.SaveChangesAsync();

@@ -1,0 +1,30 @@
+using System.ComponentModel.DataAnnotations;
+using FluentValidation;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using WebApi.Features.Enrollments;
+
+namespace WebApi.Features.Waitlist;
+
+[Route("enrollments/waitlist")]
+[ProducesResponseType(typeof(ProblemDetails), 404)]
+public sealed class WaitlistController(IValidator<SeatInput> validator) : ClubController
+{
+    [HttpPost]
+    [ProducesResponseType<Queued>(201)]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public async Task<IActionResult> Join(
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow), Required] BookingInput input,
+        [FromHeader(Name = "Idempotency-Key"), Required] string key,
+        [FromServices] JoinWaitlist command, CancellationToken ct)
+    {
+        await validator.ValidateAndThrowAsync(input, ct);
+        return StatusCode(201, await command.ExecuteAsync(CurrentUserId, input, key, ct));
+    }
+
+    [HttpPost("{id}/cancel")]
+    [ProducesResponseType<LeftQueue>(200)]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public Task<LeftQueue> Leave(long id, [FromServices] LeaveWaitlist command, CancellationToken ct) =>
+        command.ExecuteAsync(CurrentUserId, id, ct);
+}

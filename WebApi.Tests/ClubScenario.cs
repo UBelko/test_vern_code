@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using DataAccessLayer;
+using DataAccessLayer.Bookings;
 using DataAccessLayer.Entities;
 using DataAccessLayer.Seeding;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,14 @@ namespace WebApi.Tests;
 
 public abstract class ClubScenario
 {
+    protected sealed class Factory(DbContextOptions<ClubDbContext> options) : IDbContextFactory<ClubDbContext>
+    {
+        public ClubDbContext CreateDbContext() => new(options);
+    }
+
+    protected static BookingTransactions Transactions(DbContextOptions<ClubDbContext>? options = null) =>
+        new(new Factory(options ?? new DbContextOptionsBuilder<ClubDbContext>().UseNpgsql(TestDatabase.PostgresConnectionString).Options));
+
     protected static ClubDbContext OpenDatabase() =>
         new(new DbContextOptionsBuilder<ClubDbContext>().UseNpgsql(TestDatabase.PostgresConnectionString).Options);
 

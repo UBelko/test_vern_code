@@ -8,11 +8,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
 using StackExchange.Redis;
 using WebApi.Auth;
 using WebApi.Features;
-using WebApi.Features.Enrollments;
 using WebApi.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,28 +22,18 @@ builder.Host.UseDefaultServiceProvider(options =>
 });
 
 builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(options =>
-{
-    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Type = SecuritySchemeType.Http,
-        Scheme = "bearer",
-        BearerFormat = "JWT"
-    });
-    options.SupportNonNullableReferenceTypes();
-    options.OperationFilter<ClubOpenApi>();
-    options.SchemaFilter<ClubOpenApi>();
-});
+builder.Services.AddClubSwagger();
+builder.Services.AddClubFeatures(builder.Configuration);
+// решение: даём активным запросам до 30 секунд на завершение транзакций при остановке хоста.
+builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(30));
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 
-builder.Services.AddDbContext<ClubDbContext>(options =>
+builder.Services.AddDbContextFactory<ClubDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Postgres")));
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddScoped<BookingService>();
 
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
     ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString("Redis")!));
@@ -85,6 +73,8 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 app.UseSwagger();
 app.UseSwaggerUI();
+app.MapGet("/openapi.json", () =>
+    Results.Stream(typeof(Program).Assembly.GetManifestResourceStream("WebApi.openapi.json")!, "application/json")).ExcludeFromDescription();
 
 app.UseAuthentication();
 app.UseMiddleware<MemberQuotaMiddleware>();
@@ -103,6 +93,6 @@ using (var scope = app.Services.CreateScope())
     await DatabaseSeeder.SeedAsync(dbContext);
 }
 
-app.Run();
+await app.RunAsync();
 
 public partial class Program;

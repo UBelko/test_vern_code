@@ -1,5 +1,7 @@
+using DataAccessLayer.Bookings;
+using DataAccessLayer.Entities;
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
-using WebApi.Features.Enrollments;
 
 namespace WebApi.Middleware;
 
@@ -24,12 +26,21 @@ public class ExceptionHandlingMiddleware
         {
             return;
         }
-        catch (BookingException error) when (!context.Response.HasStarted)
+        catch (ValidationException error) when (!context.Response.HasStarted)
         {
-            var result = error.Reason == null
-                ? Results.Problem(statusCode: 404)
-                : Results.Problem(statusCode: 409, extensions: new Dictionary<string, object?> { ["reason"] = error.Reason });
-            await result.ExecuteAsync(context);
+            await Results.ValidationProblem(error.Errors.GroupBy(x => x.PropertyName)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.ErrorMessage).ToArray())).ExecuteAsync(context);
+        }
+        catch (BookingNotFound) when (!context.Response.HasStarted)
+        {
+            await Results.Problem(statusCode: 404).ExecuteAsync(context);
+        }
+        catch (BookingConflict error) when (!context.Response.HasStarted)
+        {
+            await Results.Problem(statusCode: 409, extensions: new Dictionary<string, object?>
+            {
+                ["reason"] = error.Reason
+            }).ExecuteAsync(context);
         }
         catch (Exception exception)
         {

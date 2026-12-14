@@ -84,6 +84,14 @@ namespace DataAccessLayer.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("RequestHash")
+                        .HasColumnType("text")
+                        .HasColumnName("request_hash");
+
+                    b.Property<int?>("RequestedSeats")
+                        .HasColumnType("integer")
+                        .HasColumnName("requested_seats");
+
                     b.Property<int>("Seats")
                         .HasColumnType("integer")
                         .HasColumnName("seats");
@@ -102,6 +110,10 @@ namespace DataAccessLayer.Migrations
                     b.HasIndex("ClassId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "RequestHash")
+                        .IsUnique()
+                        .HasFilter("request_hash IS NOT NULL");
 
                     b.ToTable("enrollments", (string)null);
                 });

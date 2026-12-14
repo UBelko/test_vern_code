@@ -16,6 +16,10 @@ public class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollment>
         builder.Property(x => x.UserId).HasColumnName("user_id");
         builder.Property(x => x.ClassId).HasColumnName("class_id");
         builder.Property(x => x.Seats).HasColumnName("seats");
+        builder.Property(x => x.RequestHash).HasColumnName("request_hash");
+        builder.Property(x => x.RequestedSeats).HasColumnName("requested_seats");
+        builder.HasIndex(x => x.UserId);
+        builder.HasIndex(x => new { x.UserId, x.RequestHash }).IsUnique().HasFilter("request_hash IS NOT NULL");
         builder.Property(x => x.Status).HasColumnName("status").IsRequired();
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone");
         builder.Property(x => x.CancelledAt).HasColumnName("cancelled_at").HasColumnType("timestamp with time zone");

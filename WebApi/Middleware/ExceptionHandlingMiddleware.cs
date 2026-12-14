@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using WebApi.Features.Enrollments;
 
 namespace WebApi.Middleware;
 
@@ -22,6 +23,13 @@ public class ExceptionHandlingMiddleware
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {
             return;
+        }
+        catch (BookingException error) when (!context.Response.HasStarted)
+        {
+            var result = error.Reason == null
+                ? Results.Problem(statusCode: 404)
+                : Results.Problem(statusCode: 409, extensions: new Dictionary<string, object?> { ["reason"] = error.Reason });
+            await result.ExecuteAsync(context);
         }
         catch (Exception exception)
         {

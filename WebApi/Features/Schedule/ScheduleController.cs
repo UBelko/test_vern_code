@@ -19,6 +19,7 @@ public sealed class ScheduleController(ClubDbContext db, JwtOptions jwt) : ClubC
         ["yyyy-MM-dd'T'HH:mmK", "yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"];
 
     [HttpGet]
+    [ProducesResponseType<SchedulePage>(200)]
     public async Task<ActionResult<SchedulePage>> List(
         [FromQuery, Required] string from, [FromQuery, Required] string to,
         CancellationToken ct, [FromQuery] long? roomId = null, [FromQuery, Range(1, 100)] int limit = 20,

@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 namespace WebApi.Features.Enrollments;
 
 [Route("enrollments")]
-[ProducesResponseType<ProblemDetails>(404)]
+[ProducesResponseType(typeof(ProblemDetails), 404)]
 public sealed class EnrollmentsController(BookingService bookings) : ClubController
 {
     [HttpPost]
@@ -20,6 +20,7 @@ public sealed class EnrollmentsController(BookingService bookings) : ClubControl
 
     [HttpPost("{id}/seats")]
     [ProducesResponseType<ProblemDetails>(409)]
+    [ProducesResponseType<BookingCard>(200)]
     public Task<BookingCard> Resize(long id,
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow), Required] SeatInput input, CancellationToken ct)
     {
@@ -28,6 +29,7 @@ public sealed class EnrollmentsController(BookingService bookings) : ClubControl
 
     [HttpPost("{id}/cancel")]
     [ProducesResponseType<ProblemDetails>(409)]
+    [ProducesResponseType<Cancellation>(200)]
     public Task<Cancellation> Cancel(long id, CancellationToken ct)
     {
         return bookings.CancelAsync(CurrentUserId, id, ct);
@@ -45,12 +47,14 @@ public sealed class EnrollmentsController(BookingService bookings) : ClubControl
 
     [HttpPost("waitlist/{id}/cancel")]
     [ProducesResponseType<ProblemDetails>(409)]
+    [ProducesResponseType<LeftQueue>(200)]
     public Task<LeftQueue> Leave(long id, CancellationToken ct)
     {
         return bookings.LeaveAsync(CurrentUserId, id, ct);
     }
 
     [HttpGet("{id}")]
+    [ProducesResponseType<BookingCard>(200)]
     public Task<BookingCard> Get(long id, CancellationToken ct)
     {
         return bookings.CardAsync(CurrentUserId, id, ct);

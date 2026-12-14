@@ -16,6 +16,7 @@ public sealed record LoadReport(List<LoadRow> Items);
 public sealed class LoadController(ClubDbContext db) : ClubController
 {
     [HttpGet]
+    [ProducesResponseType<LoadReport>(200)]
     [ProducesResponseType(403)]
     public async Task<ActionResult<LoadReport>> Load(
         [FromQuery, Required] string from, [FromQuery, Required] string to,

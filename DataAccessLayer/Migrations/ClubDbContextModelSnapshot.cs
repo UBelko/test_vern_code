@@ -60,6 +60,9 @@ namespace DataAccessLayer.Migrations
 
                     b.HasIndex("RoomId");
 
+                    b.HasIndex("StartsAt", "Id")
+                        .HasFilter("NOT is_cancelled");
+
                     b.ToTable("classes", (string)null);
                 });
 
@@ -84,6 +87,18 @@ namespace DataAccessLayer.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<int?>("RefundedVisits")
+                        .HasColumnType("integer")
+                        .HasColumnName("refunded_visits");
+
+                    b.Property<string>("RequestHash")
+                        .HasColumnType("text")
+                        .HasColumnName("request_hash");
+
+                    b.Property<int?>("RequestedSeats")
+                        .HasColumnType("integer")
+                        .HasColumnName("requested_seats");
+
                     b.Property<int>("Seats")
                         .HasColumnType("integer")
                         .HasColumnName("seats");
@@ -102,6 +117,10 @@ namespace DataAccessLayer.Migrations
                     b.HasIndex("ClassId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "RequestHash")
+                        .IsUnique()
+                        .HasFilter("request_hash IS NOT NULL");
 
                     b.ToTable("enrollments", (string)null);
                 });
@@ -129,9 +148,13 @@ namespace DataAccessLayer.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId")
+                        .IsUnique();
 
-                    b.ToTable("passes", (string)null);
+                    b.ToTable("passes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_passes_remaining_visits", "remaining_visits >= 0");
+                        });
                 });
 
             modelBuilder.Entity("DataAccessLayer.Entities.Room", b =>
@@ -186,6 +209,60 @@ namespace DataAccessLayer.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("DataAccessLayer.Entities.WaitlistEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ClassId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("class_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("InitialPosition")
+                        .HasColumnType("integer")
+                        .HasColumnName("initial_position");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("request_hash");
+
+                    b.Property<int>("Seats")
+                        .HasColumnType("integer")
+                        .HasColumnName("seats");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClassId", "Id")
+                        .HasFilter("status = 'waiting'");
+
+                    b.HasIndex("ClassId", "UserId")
+                        .IsUnique()
+                        .HasFilter("status = 'waiting'");
+
+                    b.HasIndex("UserId", "RequestHash")
+                        .IsUnique();
+
+                    b.ToTable("waitlist", (string)null);
+                });
+
             modelBuilder.Entity("DataAccessLayer.Entities.Class", b =>
                 {
                     b.HasOne("DataAccessLayer.Entities.Room", "Room")
@@ -216,6 +293,21 @@ namespace DataAccessLayer.Migrations
 
             modelBuilder.Entity("DataAccessLayer.Entities.Pass", b =>
                 {
+                    b.HasOne("DataAccessLayer.Entities.User", null)
+                        .WithOne()
+                        .HasForeignKey("DataAccessLayer.Entities.Pass", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Entities.WaitlistEntry", b =>
+                {
+                    b.HasOne("DataAccessLayer.Entities.Class", null)
+                        .WithMany()
+                        .HasForeignKey("ClassId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("DataAccessLayer.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")

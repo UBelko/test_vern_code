@@ -2,6 +2,8 @@
 
 Нужны .NET 9 SDK и Docker.
 
+[Описание решения](SOLUTION.md) · [Проверки](docs/TESTING.md) · [Решения по спорным случаям](docs/DECISIONS.md)
+
 ## Запуск
 
 ```
@@ -12,6 +14,9 @@ dotnet run --project WebApi
 Приложение слушает `http://localhost:5080`, Swagger — `http://localhost:5080/swagger`,
 проверка живости — `http://localhost:5080/health`. Миграции и начальные данные применяются
 при старте.
+
+Если Compose установлен как отдельная команда `docker-compose`, вместо первой команды
+можно выполнить `make up`. Скрипт поддерживает оба варианта и ждёт готовности служб.
 
 Занятия в начальных данных расставлены относительно момента первого запуска. Чтобы получить
 свежий набор, пересоздайте базу:
@@ -36,8 +41,10 @@ dotnet dotnet-ef migrations add <Name> --project DataAccessLayer --startup-proje
 dotnet test
 ```
 
-Тестам нужны запущенные Postgres и Redis из `docker compose`. База для прогона создаётся
-отдельная и удаляется после.
+По умолчанию Testcontainers запускает отдельные PostgreSQL и Redis и удаляет их после прогона.
+Достаточно работающего Docker. Для проверки SIGTERM нужен Linux с утилитой `kill`.
+Модульные тесты можно запустить без Docker командой `dotnet test --filter "TestCategory=Unit"`.
+Подключение к уже запущенным службам описано в [инструкции для тестов](docs/TESTING.md#изоляция).
 
 ## Учётные данные
 

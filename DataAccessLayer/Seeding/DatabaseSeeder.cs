@@ -30,6 +30,9 @@ public static class DatabaseSeeder
 
     public static async Task SeedAsync(ClubDbContext dbContext, CancellationToken ct = default)
     {
+        // решение: проверка пустоты и все вставки атомарны даже при одновременном запуске двух хостов.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+        await dbContext.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtext('club'), hashtext('seed'))", ct);
         if (await dbContext.Users.AnyAsync(ct))
         {
             return;
@@ -160,6 +163,8 @@ public static class DatabaseSeeder
                 pass.RemainingVisits -= seats;
             }
 
+            DateTime? cancelledAt = cancelled ? CancelledBetween(createdAt, scheduledClass.StartsAt, random) : null;
+            var fullRefund = scheduledClass.IsCancelled || scheduledClass.StartsAt - cancelledAt >= TimeSpan.FromHours(2);
             enrollments.Add(new Enrollment
             {
                 UserId = user.Id,
@@ -167,9 +172,8 @@ public static class DatabaseSeeder
                 Seats = seats,
                 Status = cancelled ? "cancelled" : "active",
                 CreatedAt = createdAt,
-                CancelledAt = cancelled
-                    ? CancelledBetween(createdAt, scheduledClass.StartsAt, random)
-                    : null
+                CancelledAt = cancelledAt,
+                RefundedVisits = cancelled ? (fullRefund ? seats : 0) : null
             });
         }
 
@@ -253,6 +257,7 @@ public static class DatabaseSeeder
 
         await dbContext.Enrollments.AddRangeAsync(enrollments, ct);
         await dbContext.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 
     private static DateTime CreatedBefore(DateTime startsAt, DateTime now, Random random)

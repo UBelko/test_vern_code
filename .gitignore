@@ -4,3 +4,5 @@ obj/
 .idea/
 *.user
 TestResults/
+/artifacts/
+/WebApi.Tests/Reqnroll/userid

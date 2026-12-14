@@ -8,7 +8,8 @@ public class PassConfiguration : IEntityTypeConfiguration<Pass>
 {
     public void Configure(EntityTypeBuilder<Pass> builder)
     {
-        builder.ToTable("passes");
+        // решение: абонементы меняют и вне API. База запрещает отрицательный баланс и второй абонемент владельца.
+        builder.ToTable("passes", table => table.HasCheckConstraint("CK_passes_remaining_visits", "remaining_visits >= 0"));
 
         builder.HasKey(x => x.Id);
 
@@ -19,7 +20,7 @@ public class PassConfiguration : IEntityTypeConfiguration<Pass>
 
         builder
             .HasOne<User>()
-            .WithMany()
-            .HasForeignKey(x => x.UserId);
+            .WithOne()
+            .HasForeignKey<Pass>(x => x.UserId);
     }
 }

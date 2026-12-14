@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using StackExchange.Redis;
 using WebApi.Auth;
+using WebApi.Configuration;
 using WebApi.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,16 +21,19 @@ builder.Host.UseDefaultServiceProvider(options =>
     options.ValidateOnBuild = true;
 });
 
-builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddControllers(options => options.ModelMetadataDetailsProviders.Add(new QueryParameterMetadata()));
+builder.Services.AddClubSwagger();
+builder.Services.AddClubFeatures();
+// решение: даём активным запросам до 30 секунд на завершение транзакций при остановке хоста.
+builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(30));
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 
-builder.Services.AddDbContext<ClubDbContext>(options =>
+builder.Services.AddDbContextFactory<ClubDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Postgres")));
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
     ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString("Redis")!));
@@ -71,6 +75,7 @@ app.UseSwagger();
 app.UseSwaggerUI();
 
 app.UseAuthentication();
+app.UseMiddleware<MemberQuotaMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();
@@ -86,6 +91,6 @@ using (var scope = app.Services.CreateScope())
     await DatabaseSeeder.SeedAsync(dbContext);
 }
 
-app.Run();
+await app.RunAsync();
 
 public partial class Program;

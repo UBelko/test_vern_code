@@ -1,50 +1,21 @@
-using DataAccessLayer.Entities;
-using DataAccessLayer.UnitOfWork;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using WebApi.Auth;
+using WebApi.Features.Auth.Commands;
 
 namespace WebApi.Controllers;
 
 [ApiController]
 [Route("auth")]
-public class AuthController : ControllerBase
+public sealed class AuthController(LoginCommand command) : ControllerBase
 {
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly AccessTokenService _accessTokenService;
-    private readonly IPasswordHasher<User> _passwordHasher;
-
-    public AuthController(
-        IUnitOfWork unitOfWork,
-        AccessTokenService accessTokenService,
-        IPasswordHasher<User> passwordHasher)
-    {
-        _unitOfWork = unitOfWork;
-        _accessTokenService = accessTokenService;
-        _passwordHasher = passwordHasher;
-    }
-
     [HttpPost("login")]
+    [ProducesResponseType<LoginResponse>(200, "application/json")]
+    [ProducesResponseType<ProblemDetails>(400, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(401, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(415, "application/problem+json")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken ct)
     {
-        var user = await _unitOfWork
-            .GetRepository<User>()
-            .Query()
-            .FirstOrDefaultAsync(x => x.Email == request.Email, ct);
-
-        if (user == null)
-        {
-            return Unauthorized();
-        }
-
-        var verification = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
-
-        if (verification == PasswordVerificationResult.Failed)
-        {
-            return Unauthorized();
-        }
-
-        return Ok(_accessTokenService.Create(user));
+        var result = await command.ExecuteAsync(request, ct);
+        return result == null ? Unauthorized() : Ok(result);
     }
 }

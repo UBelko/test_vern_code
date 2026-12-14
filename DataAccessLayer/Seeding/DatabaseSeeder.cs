@@ -30,6 +30,9 @@ public static class DatabaseSeeder
 
     public static async Task SeedAsync(ClubDbContext dbContext, CancellationToken ct = default)
     {
+        // решение: проверка пустоты и все вставки атомарны даже при одновременном запуске двух хостов.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+        await dbContext.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtext('club'), hashtext('seed'))", ct);
         if (await dbContext.Users.AnyAsync(ct))
         {
             return;
@@ -254,6 +257,7 @@ public static class DatabaseSeeder
 
         await dbContext.Enrollments.AddRangeAsync(enrollments, ct);
         await dbContext.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 
     private static DateTime CreatedBefore(DateTime startsAt, DateTime now, Random random)

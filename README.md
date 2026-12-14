@@ -2,7 +2,7 @@
 
 Нужны .NET 9 SDK и Docker.
 
-[Описание решения](SOLUTION.md) · [Проверки](docs/TESTING.md) · [Решения по спорным случаям](docs/DECISIONS.md)
+[Пользователи и сценарии](docs/USER_STORIES.md) · [Описание решения](SOLUTION.md) · [Проверки](docs/TESTING.md) · [Решения по спорным случаям](docs/DECISIONS.md)
 
 ## Запуск
 

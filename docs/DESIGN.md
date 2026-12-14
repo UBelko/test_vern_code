@@ -2,7 +2,7 @@
 
 Один процесс ASP.NET Core обслуживает восемь операций клуба. Несколько экземпляров могут работать с одной БД PostgreSQL и общим Redis. PostgreSQL хранит брони, очередь, посещения и данные повторов. Redis хранит только состояние квоты для этих операций.
 
-[Требования](../ЗАДАНИЕ.md) · [Записка к сдаче](../SOLUTION.md) · [Решения и их причины](DECISIONS.md) · [Истории и приёмка](USER_STORIES.md) · [Группы тестов](TESTING.md) · [OpenAPI](openapi.json)
+[Требования](../ЗАДАНИЕ.md) · [Записка к сдаче](../SOLUTION.md) · [Решения и их причины](DECISIONS.md) · [Истории и приёмка](USER_STORIES.md) · [Группы тестов](TESTING.md)
 
 ## Границы компонентов
 
@@ -30,7 +30,7 @@ flowchart TD
 | [Schedule](../WebApi/Features/Schedule) | — | Страница занятий с агрегатами мест |
 | [Analytics](../WebApi/Features/Analytics) | — | Суммы по дню и залу для администратора |
 
-Внутри каждой области команды находятся в `Commands/*Command.cs`, запросы в `Queries/*Query.cs`. Запросы, ответы и вложенные DTO находятся в `Contracts` соответствующей области, валидаторы в `Validation`. Общие модели HTTP размещены в [Shared/Contracts](../WebApi/Features/Shared/Contracts), регистрация компонентов и OpenAPI в [Configuration](../WebApi/Configuration).
+Внутри каждой области команды находятся в `Commands/*Command.cs`, запросы в `Queries/*Query.cs`. Запросы, ответы и вложенные DTO находятся в `Contracts` соответствующей области, валидаторы в `Validation`. Общие модели HTTP размещены в [Shared/Contracts](../WebApi/Features/Shared/Contracts), регистрация компонентов и настройка Swagger в [Configuration](../WebApi/Configuration).
 
 Контроллеры отвечают за HTTP и извлечение идентификатора из JWT. ASP.NET Core связывает параметры строки запроса с [ScheduleRequest](../WebApi/Features/Schedule/Contracts/ScheduleRequest.cs) и [LoadRequest](../WebApi/Features/Analytics/Contracts/LoadRequest.cs). [QueryDateBinder](../WebApi/Features/Shared/QueryDateBinder.cs) разбирает даты и время. [Фильтр](../WebApi/Features/Shared/QueryValidation.cs) вызывает FluentValidation для проверки интервала и отклоняет явно переданные пустые параметры. Проверка числа мест также использует FluentValidation.
 
@@ -79,7 +79,6 @@ sequenceDiagram
 |---|---|
 | `make up` | Запускает заданные PostgreSQL и Redis, ждёт готовности |
 | `make run PORT=5081` | Запускает API на выбранном порту |
-| `make openapi PORT=5081` | Сохраняет схему с уже работающего экземпляра. Следующая сборка встраивает копию |
 | `make test` | Запускает все группы с отдельной БД. По умолчанию Testcontainers запускает службы сам |
 | `make build` | Проверяет файлы зависимостей, собирает Release и публикует в `artifacts/api` |
 | `make check` | Выполняет сборку, проверку формата и модели EF, затем тесты. Отчёт успешного запуска в `artifacts/tests/club.trx` |

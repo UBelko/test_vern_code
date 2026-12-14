@@ -1,13 +1,12 @@
 IMAGE ?= fitnessclub:local
 PORT ?= 5080
-API_URL ?= http://localhost:$(PORT)
-export IMAGE PORT API_URL
+export IMAGE PORT
 
-.PHONY: help up stop build run test check image run-image openapi
+.PHONY: help up stop build run test check image run-image
 
 help:
-	@echo "make up | stop | build | run | test | check | image | run-image | openapi"
-	@echo "Options: PORT=5080 IMAGE=fitnessclub:local API_URL=http://localhost:5080"
+	@echo "make up | stop | build | run | test | check | image | run-image"
+	@echo "Options: PORT=5080 IMAGE=fitnessclub:local"
 
 up:
 	sh deployments/compose.sh up -d --wait --wait-timeout 90
@@ -32,6 +31,3 @@ image:
 
 run-image: up image
 	sh deployments/run-image.sh
-
-openapi:
-	sh deployments/openapi.sh

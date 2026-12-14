@@ -23,8 +23,4 @@
     <ProjectReference Include="..\DataAccessLayer\DataAccessLayer.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <EmbeddedResource Include="../docs/openapi.json" LogicalName="WebApi.openapi.json" />
-  </ItemGroup>
-
 </Project>

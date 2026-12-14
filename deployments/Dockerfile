@@ -8,7 +8,6 @@ RUN dotnet restore WebApi/WebApi.csproj --locked-mode
 COPY Common/ Common/
 COPY DataAccessLayer/ DataAccessLayer/
 COPY WebApi/ WebApi/
-COPY docs/openapi.json docs/
 RUN dotnet publish WebApi/WebApi.csproj -c Release --no-restore -o /publish -p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:9.0-alpine

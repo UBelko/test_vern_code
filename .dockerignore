@@ -4,7 +4,6 @@
 !Common/
 !DataAccessLayer/
 !WebApi/
-!docs/openapi.json
 **/bin
 **/obj
 **/*.user

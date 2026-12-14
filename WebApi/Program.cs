@@ -73,8 +73,6 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 app.UseSwagger();
 app.UseSwaggerUI();
-app.MapGet("/openapi.json", () =>
-    Results.Stream(typeof(Program).Assembly.GetManifestResourceStream("WebApi.openapi.json")!, "application/json")).ExcludeFromDescription();
 
 app.UseAuthentication();
 app.UseMiddleware<MemberQuotaMiddleware>();

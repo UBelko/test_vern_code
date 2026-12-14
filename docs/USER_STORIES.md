@@ -24,6 +24,10 @@
 | Дата пропущена или передана в неверном формате | В обоих случаях `400`. Только в первом ответе есть `errors` | `RequiredBoundsAndOptionalRoomKeepTheirErrorBodies` |
 | Обе границы отчёта равны 29 февраля 2024 года | Запрос за один день принят. 29 февраля 2025 года отклоняется | `LoadRequiresCalendarDatesAndAcceptsOneDay` |
 | В интервале расписания 21 занятие, границы заданы с разными смещениями | По умолчанию в ответе 20 занятий и курсор. При `limit=100` видны все 21 | `ScheduleComparesInstantsInUtcAndMaintainsPageSize` |
+| Время в расписании заканчивается на `.Z` | `400` для любой из границ | `DecimalPointRequiresAtLeastOneDigitOnEitherBound` |
+| Отмена принята за два часа до старта, заблокирована в БД | Возврат сохраняется, пока занятие не началось | `RefundUsesRequestTimeButAnAlreadyStartedClassBlocksCancellation` |
+| Покупка или увеличение начались в последний день абонемента | Учитывается дата обращения в UTC | `PassValidityUsesTheRequestDayAcrossUtcMidnight` |
+| Первая группа занимает все места, абонемент второго клиента заблокирован | Выдача первой группе завершается без ожидания второго клиента | `FirstGroupDoesNotWaitForTheSecondMembersPass` |
 | За последнее посещение конкурируют два занятия | Одна покупка и один отказ | `RaceProtectsBothCapacityAndPass` |
 | Два процесса получают 12 одинаковых запросов | Одна бронь и одно списание | `ParallelRequestsAcrossTwoProcessesShareOneReceiptAndOneDebit` |
 | После покупки баланс пополнен до верхней границы | Нет переполнения, места и очередь сохранены | `ExternalTopUpCannotOverflowRefundOrPartiallyReleaseSeats` |

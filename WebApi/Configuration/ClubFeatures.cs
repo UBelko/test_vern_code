@@ -9,6 +9,7 @@ using WebApi.Features.Enrollments.Queries;
 using WebApi.Features.Schedule.Contracts;
 using WebApi.Features.Schedule.Queries;
 using WebApi.Features.Schedule.Validation;
+using WebApi.Features.Shared;
 using WebApi.Features.Shared.Contracts;
 using WebApi.Features.Shared.Validation;
 using WebApi.Features.Waitlist.Commands;
@@ -19,12 +20,10 @@ internal static class ClubFeatures
 {
     public static void AddClubFeatures(this IServiceCollection services)
     {
-        // решение: AutoMapper 14 используем только для проекции расписания, без рекурсивного маппинга объектов.
-        services.AddSingleton<AutoMapper.IConfigurationProvider>(
-            new AutoMapper.MapperConfiguration(cfg => cfg.AddProfile<ScheduleProfile>()));
         services.AddSingleton<IValidator<SeatInput>, SeatInputValidator>();
         services.AddSingleton<IValidator<LoadRequest>, LoadRequestValidator>();
         services.AddSingleton<IValidator<ScheduleRequest>, ScheduleRequestValidator>();
+        services.AddScoped<RequestClock>();
         services.AddScoped<LoginCommand>();
         services.AddScoped<BookingTransactions>();
         services.AddScoped<CreateBookingCommand>();

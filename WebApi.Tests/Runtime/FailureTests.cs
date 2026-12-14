@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using WebApi.Features.Enrollments.Commands;
+using WebApi.Features.Shared;
 using WebApi.Middleware;
 
 namespace WebApi.Tests.Runtime;
@@ -38,7 +39,8 @@ public sealed class FailureTests : ClubScenario
         context.Response.Body = new MemoryStream();
         var capture = new Capture();
         var middleware = new ExceptionHandlingMiddleware(request => Task.FromCanceled(request.RequestAborted), capture);
-        await middleware.InvokeAsync(context, scope.ServiceProvider.GetRequiredService<IProblemDetailsService>());
+        await middleware.InvokeAsync(context, scope.ServiceProvider.GetRequiredService<IProblemDetailsService>(),
+            scope.ServiceProvider.GetRequiredService<RequestClock>());
         Assert.AreEqual(0L, context.Response.Body.Length);
         Assert.AreEqual(1002, capture.Entries.Single().Id);
         Assert.AreEqual(LogLevel.Information, capture.Entries.Single().Level);

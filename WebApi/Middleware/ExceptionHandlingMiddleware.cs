@@ -1,15 +1,14 @@
-using System.Diagnostics;
 using DataAccessLayer.Errors;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
+using WebApi.Features.Shared;
 
 namespace WebApi.Middleware;
 
 public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
 {
-    public async Task InvokeAsync(HttpContext context, IProblemDetailsService problemDetailsService)
+    public async Task InvokeAsync(HttpContext context, IProblemDetailsService problemDetailsService, RequestClock clock)
     {
-        var started = Stopwatch.GetTimestamp();
         string? reason = null;
         Exception? failure = null;
         try
@@ -61,7 +60,7 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
         }
         finally
         {
-            RequestLog.Write(logger, context, Stopwatch.GetElapsedTime(started), reason, failure);
+            RequestLog.Write(logger, context, clock.Elapsed, reason, failure);
         }
     }
 }

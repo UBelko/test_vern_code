@@ -81,7 +81,12 @@ public abstract class ClubScenario
         var text = await response.Content.ReadAsStringAsync();
         Assert.AreEqual(expected, (int)response.StatusCode, $"{path} {text}");
         if (expected is 401 or 403)
+        {
+            Assert.AreEqual(string.Empty, text, path);
             return new JsonObject();
+        }
+        Assert.AreEqual(expected >= 400 ? "application/problem+json" : "application/json",
+            response.Content.Headers.ContentType?.MediaType, path);
         var result = JsonNode.Parse(text)!.AsObject();
         if (expected >= 400)
         {

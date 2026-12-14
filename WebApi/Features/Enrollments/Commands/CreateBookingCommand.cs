@@ -2,12 +2,13 @@ using DataAccessLayer.Bookings;
 using DataAccessLayer.Entities;
 using Microsoft.EntityFrameworkCore;
 using WebApi.Features.Enrollments.Contracts;
+using WebApi.Features.Shared;
 using WebApi.Features.Shared.Contracts;
 using WebApi.Features.Shared.Validation;
 
 namespace WebApi.Features.Enrollments.Commands;
 
-public sealed class CreateBookingCommand(BookingTransactions transactions, TimeProvider clock)
+public sealed class CreateBookingCommand(BookingTransactions transactions, RequestClock clock)
 {
     public async Task<BookingCreated> ExecuteAsync(long userId, BookingInput input, string key, CancellationToken ct)
     {
@@ -25,7 +26,7 @@ public sealed class CreateBookingCommand(BookingTransactions transactions, TimeP
             var lesson = await db.LockClassAsync(input.ClassId, ct);
             var pass = await db.LockPassAsync(userId, ct);
             var free = await db.FreeSeatsAsync(lesson, ct);
-            var created = Enrollment.Issue(lesson, pass, input.Seats, free, clock.GetUtcNow().UtcDateTime, hash);
+            var created = Enrollment.Issue(lesson, pass, input.Seats, free, clock.CheckBooking(), hash);
             db.Enrollments.Add(created);
             return created;
         }, ct);

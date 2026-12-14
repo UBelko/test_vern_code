@@ -20,6 +20,7 @@ public sealed class ValidationTests : ClubScenario
         await Send(member, path, 400, post: true);
         using var wrong = await member.PostAsync(path, new StringContent("data", Encoding.UTF8, "text/plain"));
         Assert.AreEqual(HttpStatusCode.UnsupportedMediaType, wrong.StatusCode);
+        Assert.AreEqual("application/problem+json", wrong.Content.Headers.ContentType?.MediaType);
         foreach (var json in new[] { "{", "{}", "null", """{"classId":1,"seats":"1"}""" })
         {
             using var invalid = await member.PostAsync(path, new StringContent(json, Encoding.UTF8, "application/json"));

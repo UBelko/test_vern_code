@@ -1,7 +1,7 @@
 namespace DataAccessLayer.Entities;
 
-internal static class BookingTime
+public readonly record struct BookingTime(DateTime RequestedAt, DateTime CheckedAt)
 {
-    // решение: усекаем только записываемое время до микросекунды, чтобы повтор из PostgreSQL вернул тот же createdAt.
+    // решение: точность PostgreSQL сохраняет createdAt при повторе.
     public static DateTime ForStorage(DateTime now) => now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
 }

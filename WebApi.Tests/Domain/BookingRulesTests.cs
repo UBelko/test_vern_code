@@ -6,6 +6,7 @@ namespace WebApi.Tests.Domain;
 public sealed class BookingRulesTests
 {
     private static readonly DateTime Now = new DateTime(2026, 12, 14, 8, 0, 0, DateTimeKind.Utc).AddTicks(19);
+    private static readonly BookingTime Time = new(Now, Now);
 
     private static Class Lesson() => new() { Id = 3, Capacity = 4, StartsAt = Now.AddHours(3) };
 
@@ -16,14 +17,14 @@ public sealed class BookingRulesTests
     public void ResizeAndCancelPreserveTheOriginalPurchase()
     {
         var pass = Membership(4);
-        var booking = Enrollment.Issue(Lesson(), pass, 1, 4, Now, "key");
+        var booking = Enrollment.Issue(Lesson(), pass, 1, 4, Time, "key");
         Assert.AreEqual(Now.AddTicks(-9), booking.CreatedAt);
-        Assert.AreEqual(0, booking.ChangeSize(3, Now, 3, pass));
+        Assert.AreEqual(0, booking.ChangeSize(3, Time, 3, pass));
         Assert.AreEqual(1, pass.RemainingVisits);
         Assert.AreEqual(1, booking.RequestedSeats);
         Assert.AreEqual("key", booking.RequestHash);
-        Assert.AreEqual(3, booking.Cancel(Now));
-        Assert.AreEqual(0, booking.Cancel(Now.AddDays(1)));
+        Assert.AreEqual(3, booking.Cancel(Time));
+        Assert.AreEqual(0, booking.Cancel(new BookingTime(Now.AddDays(1), Now.AddDays(1))));
         Assert.AreEqual(3, booking.RefundedVisits);
     }
 
@@ -31,10 +32,10 @@ public sealed class BookingRulesTests
     public void InvalidOwnerCannotPayForAnIncrease()
     {
         var pass = Membership(4);
-        var booking = Enrollment.Issue(Lesson(), pass, 1, 4, Now);
+        var booking = Enrollment.Issue(Lesson(), pass, 1, 4, Time);
         var other = Membership(4);
         other.UserId++;
-        Assert.ThrowsExactly<InvalidOperationException>(() => booking.ChangeSize(2, Now, 3, other));
+        Assert.ThrowsExactly<InvalidOperationException>(() => booking.ChangeSize(2, Time, 3, other));
         Assert.AreEqual(1, booking.Seats);
         Assert.AreEqual(3, pass.RemainingVisits);
         Assert.AreEqual(4, other.RemainingVisits);

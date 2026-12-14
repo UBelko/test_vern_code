@@ -43,6 +43,21 @@ public sealed class QueryContractTests : ClubScenario
     }
 
     [TestMethod, TestCategory("Schedule")]
+    public async Task DecimalPointRequiresAtLeastOneDigitOnEitherBound()
+    {
+        await using var app = new ApiApplicationFactory();
+        using var client = app.CreateClient();
+        await Login(client);
+        foreach (var suffix in new[] { ".", ".Z", ".%2B03:00", ".-02:00" })
+        {
+            await Send(client, $"/schedule?from=2026-01-01T10:20:30{suffix}&to=2026-01-02T00:00Z", 400);
+            await Send(client, $"/schedule?from=2026-01-01T00:00Z&to=2026-01-02T10:20:30{suffix}", 400);
+        }
+        foreach (var suffix in new[] { "", "Z", ".0Z", ".1234567Z", ".123", "%2B03:00" })
+            await Send(client, $"/schedule?from=2026-01-01T10:20:30{suffix}&to=2026-01-02T10:20:30{suffix}");
+    }
+
+    [TestMethod, TestCategory("Schedule")]
     public async Task ScheduleComparesInstantsInUtcAndMaintainsPageSize()
     {
         await using var app = new ApiApplicationFactory();

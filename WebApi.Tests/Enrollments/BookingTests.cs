@@ -25,6 +25,9 @@ public sealed class BookingTests : ClubScenario
         using var other = app.CreateClient();
         await Login(other);
         await Send(other, path + $"?userId={userId}", 404);
+        await Send(other, path + "/seats", 404, new { seats = 1 });
+        await Send(other, path + "/cancel", 404, post: true);
+        Assert.AreEqual(2, (await Send(member, path))["seats"]!.GetValue<int>());
         await using var db = OpenDatabase();
         Assert.AreEqual(2, await db.Enrollments.CountAsync(x => x.ClassId == lesson));
         Assert.AreEqual(2, (await db.Passes.SingleAsync(x => x.UserId == userId)).RemainingVisits);

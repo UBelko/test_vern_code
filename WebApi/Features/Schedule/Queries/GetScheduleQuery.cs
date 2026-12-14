@@ -1,13 +1,13 @@
-using AutoMapper.QueryableExtensions;
 using DataAccessLayer;
 using DataAccessLayer.Entities;
 using Microsoft.EntityFrameworkCore;
 using WebApi.Auth;
 using WebApi.Features.Schedule.Contracts;
+using WebApi.Features.Shared.Contracts;
 
 namespace WebApi.Features.Schedule.Queries;
 
-public sealed class GetScheduleQuery(ClubDbContext db, JwtOptions jwt, AutoMapper.IConfigurationProvider projection)
+public sealed class GetScheduleQuery(ClubDbContext db, JwtOptions jwt)
 {
     public async Task<SchedulePage?> ExecuteAsync(long userId, ScheduleRequest request, CancellationToken ct)
     {
@@ -22,10 +22,13 @@ public sealed class GetScheduleQuery(ClubDbContext db, JwtOptions jwt, AutoMappe
                 ValueTuple.Create(x.StartsAt, x.Id), ValueTuple.Create(time, id)));
         }
 
-        // решение: второй ключ исключает пропуски на границе страницы при одинаковом времени начала.
+        // решение: ID исключает пропуски при совпадении времени старта.
         var rows = await classes.OrderBy(x => x.StartsAt).ThenBy(x => x.Id)
             .Take(request.Limit + 1)
-            .ProjectTo<ScheduleRow>(projection, new { userId })
+            .Select(x => new ScheduleRow(x.Id, x.Title, x.StartsAt, x.DurationMinutes,
+                new RoomInfo(x.RoomId, x.Room.Name), x.Capacity,
+                Math.Max(0, x.Capacity - x.Enrollments.Where(e => e.Status == Enrollment.Active).Sum(e => e.Seats)),
+                x.Enrollments.Where(e => e.Status == Enrollment.Active && e.UserId == userId).Sum(e => e.Seats)))
             .ToListAsync(ct);
         if (rows.Count <= request.Limit)
             return new SchedulePage(rows, null);

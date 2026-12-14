@@ -1,7 +1,11 @@
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using WebApi.Features.Enrollments.Commands;
 using WebApi.Features.Enrollments.Queries;
+using WebApi.Features.Shared;
 using WebApi.Features.Shared.Contracts;
 
 namespace WebApi.Tests.Enrollments;
@@ -29,16 +33,85 @@ public sealed class ChangeTests : ClubScenario
         var clock = new Clock(now);
         var input = new BookingInput { ClassId = lesson, Seats = 2 };
         var transactions = Transactions();
-        var booking = await new CreateBookingCommand(transactions, clock).ExecuteAsync(user, input, "boundary", default);
+        var booking = await new CreateBookingCommand(transactions, new RequestClock(clock)).ExecuteAsync(user, input, "boundary", default);
         clock.Now = now.AddTicks(elapsedTicks);
-        var refund = await new CancelBookingCommand(transactions, clock).ExecuteAsync(user, booking.Id, default);
+        var refund = await new CancelBookingCommand(transactions, new RequestClock(clock)).ExecuteAsync(user, booking.Id, default);
         Assert.AreEqual(expected, refund.RefundedVisits);
         clock.Now = now.AddDays(1);
         await using var after = OpenDatabase();
         var restarted = Transactions();
-        Assert.AreEqual(refund, await new CancelBookingCommand(restarted, clock).ExecuteAsync(user, booking.Id, default));
-        Assert.AreEqual(booking, await new CreateBookingCommand(restarted, clock).ExecuteAsync(user, input, "boundary", default));
+        Assert.AreEqual(refund, await new CancelBookingCommand(restarted, new RequestClock(clock)).ExecuteAsync(user, booking.Id, default));
+        Assert.AreEqual(booking, await new CreateBookingCommand(restarted, new RequestClock(clock)).ExecuteAsync(user, input, "boundary", default));
         Assert.AreEqual(3 + expected, (await new GetBookingQuery(after).ExecuteAsync(user, booking.Id, default)).Pass.RemainingVisits);
+    }
+
+    [TestMethod, TestCategory("Concurrency")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task RefundUsesRequestTimeButAnAlreadyStartedClassBlocksCancellation(bool started)
+    {
+        var before = new DateTimeOffset(DateTime.UtcNow.Date.AddHours(12));
+        var clock = new Clock(before);
+        await using var factory = new ApiApplicationFactory();
+        await using var app = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock)));
+        using var member = app.CreateClient();
+        await Login(member);
+        var lesson = await NewClass(start: before.UtcDateTime.AddHours(2));
+        var booking = await Book(member, lesson, 2);
+        var path = $"/enrollments/{booking["id"]}";
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var ct = timeout.Token;
+        await using var db = OpenDatabase();
+        await using var hold = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlAsync($"SELECT id FROM classes WHERE id = {lesson} FOR UPDATE", ct);
+        var request = Send(member, path + "/cancel", started ? 409 : 200, post: true);
+        await using var blocked = new NpgsqlCommand("""
+            SELECT EXISTS (SELECT FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid)))
+            """, (NpgsqlConnection)db.Database.GetDbConnection());
+        while (!((bool)(await blocked.ExecuteScalarAsync(ct))!))
+            await Task.Delay(10, ct);
+
+        clock.Now = started ? before.AddHours(2) : before.AddSeconds(1);
+        await hold.CommitAsync(ct);
+        var result = await request.WaitAsync(ct);
+        if (started)
+            Assert.AreEqual("class-started", result["reason"]!.ToString());
+        else
+            Assert.AreEqual(2, result["refundedVisits"]!.GetValue<int>());
+        var card = await Send(member, path);
+        Assert.AreEqual(started ? "active" : "cancelled", card["status"]!.ToString());
+        Assert.AreEqual(started ? 3 : 5, card["pass"]!["remainingVisits"]!.GetValue<int>());
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task PassValidityUsesTheRequestDayAcrossUtcMidnight(bool resize)
+    {
+        await using var app = new ApiApplicationFactory();
+        using var member = app.CreateClient();
+        var user = await Login(member);
+        var midnight = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(1));
+        var lesson = await NewClass(start: midnight.UtcDateTime.AddHours(4));
+        var id = resize ? (await Book(member, lesson))["id"]!.GetValue<long>() : 0;
+        var clock = new Clock(midnight.AddSeconds(-1));
+        var request = new RequestClock(clock);
+        clock.Now = midnight;
+        if (resize)
+        {
+            await new ResizeBookingCommand(Transactions(), request).ExecuteAsync(user, id, 2, default);
+        }
+        else
+        {
+            var input = new BookingInput { ClassId = lesson, Seats = 2 };
+            await new CreateBookingCommand(Transactions(), request).ExecuteAsync(user, input, "midnight", default);
+        }
+
+        await using var db = OpenDatabase();
+        Assert.AreEqual(2, (await db.Enrollments.SingleAsync(x => x.ClassId == lesson)).Seats);
+        Assert.AreEqual(3, (await db.Passes.SingleAsync(x => x.UserId == user)).RemainingVisits);
     }
 
     [TestMethod]

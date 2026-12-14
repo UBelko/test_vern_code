@@ -33,11 +33,11 @@ public class Class : IEntity
 
     public bool CanAllocate(DateTime now) => !IsCancelled && StartsAt > now;
 
-    public int RefundFor(int seats, DateTime now)
+    public int RefundFor(int seats, BookingTime time)
     {
         if (IsCancelled)
             return seats;
-        EnsureOpen(now);
-        return StartsAt - now >= TimeSpan.FromHours(2) ? seats : 0;
+        EnsureOpen(time.CheckedAt);
+        return StartsAt - time.RequestedAt >= TimeSpan.FromHours(2) ? seats : 0;
     }
 }

@@ -13,7 +13,7 @@ public sealed class QueryDateBinder : IModelBinder
     {
         var name = context.ModelName;
         var value = context.ValueProvider.GetValue(name).FirstValue;
-        // решение: пропуск даёт ошибку поля, неверный формат отклоняет валидатор с прежним ответом 400.
+        // решение: пропуск и неверный формат различаем по полю errors.
         if (string.IsNullOrWhiteSpace(value))
             context.ModelState.TryAddModelError(name, new RequiredAttribute().FormatErrorMessage(name));
 
@@ -26,7 +26,16 @@ public sealed class QueryDateBinder : IModelBinder
         DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
             ? date : null;
 
-    private static DateTime? ParseInstant(string? value) =>
-        DateTimeOffset.TryParseExact(value, Formats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var instant)
+    private static DateTime? ParseInstant(string? value)
+    {
+        if (value is null)
+            return null;
+
+        var dot = value.IndexOf('.');
+        if (dot >= 0 && (dot == value.Length - 1 || !char.IsAsciiDigit(value[dot + 1])))
+            return null;
+
+        return DateTimeOffset.TryParseExact(value, Formats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var instant)
             ? instant.UtcDateTime : null;
+    }
 }

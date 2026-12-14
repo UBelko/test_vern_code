@@ -57,13 +57,13 @@ public sealed class WaitlistEntry : IEntity
     {
         if (Status != Waiting || lesson.Id != ClassId || pass.UserId != UserId)
             throw new InvalidOperationException("Inconsistent waitlist promotion.");
-        // решение: если списание невозможно, снимаем заявку, чтобы следующая группа могла получить места.
+        // решение: снимаем неоплачиваемую заявку, чтобы не задерживать очередь.
         if (!pass.CanDebit(Seats, now))
         {
             Leave();
             return null;
         }
-        var booking = Enrollment.Issue(lesson, pass, Seats, free, now);
+        var booking = Enrollment.Issue(lesson, pass, Seats, free, new BookingTime(now, now));
         Status = Promoted;
         return booking;
     }

@@ -11,12 +11,13 @@ using WebApi.Features.Shared.Contracts;
 namespace WebApi.Features.Enrollments;
 
 [Route("enrollments")]
-[ProducesResponseType(typeof(ProblemDetails), 404)]
+[ProducesResponseType(typeof(ProblemDetails), 404, "application/problem+json")]
 public sealed class EnrollmentsController(IValidator<SeatInput> validator) : ClubController
 {
     [HttpPost]
-    [ProducesResponseType<BookingCreated>(201)]
-    [ProducesResponseType<ProblemDetails>(409)]
+    [ProducesResponseType<BookingCreated>(201, "application/json")]
+    [ProducesResponseType<ProblemDetails>(409, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(415, "application/problem+json")]
     public async Task<IActionResult> Create(
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow), Required] BookingInput input,
         [FromHeader(Name = "Idempotency-Key"), Required] string key,
@@ -27,8 +28,9 @@ public sealed class EnrollmentsController(IValidator<SeatInput> validator) : Clu
     }
 
     [HttpPost("{id}/seats")]
-    [ProducesResponseType<BookingCard>(200)]
-    [ProducesResponseType<ProblemDetails>(409)]
+    [ProducesResponseType<BookingCard>(200, "application/json")]
+    [ProducesResponseType<ProblemDetails>(409, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(415, "application/problem+json")]
     public async Task<BookingCard> Resize(long id,
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow), Required] SeatInput input,
         [FromServices] ResizeBookingCommand command, CancellationToken ct)
@@ -38,13 +40,13 @@ public sealed class EnrollmentsController(IValidator<SeatInput> validator) : Clu
     }
 
     [HttpPost("{id}/cancel")]
-    [ProducesResponseType<Cancellation>(200)]
-    [ProducesResponseType<ProblemDetails>(409)]
+    [ProducesResponseType<Cancellation>(200, "application/json")]
+    [ProducesResponseType<ProblemDetails>(409, "application/problem+json")]
     public Task<Cancellation> Cancel(long id, [FromServices] CancelBookingCommand command, CancellationToken ct) =>
         command.ExecuteAsync(CurrentUserId, id, ct);
 
     [HttpGet("{id}")]
-    [ProducesResponseType<BookingCard>(200)]
+    [ProducesResponseType<BookingCard>(200, "application/json")]
     public Task<BookingCard> Get(long id, [FromServices] GetBookingQuery query, CancellationToken ct) =>
         query.ExecuteAsync(CurrentUserId, id, ct);
 }

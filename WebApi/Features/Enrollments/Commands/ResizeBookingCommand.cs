@@ -1,11 +1,12 @@
 using DataAccessLayer.Bookings;
 using WebApi.Features.Enrollments.Contracts;
 using WebApi.Features.Enrollments.Queries;
+using WebApi.Features.Shared;
 using WebApi.Features.Waitlist;
 
 namespace WebApi.Features.Enrollments.Commands;
 
-public sealed class ResizeBookingCommand(BookingTransactions transactions, TimeProvider clock)
+public sealed class ResizeBookingCommand(BookingTransactions transactions, RequestClock clock)
 {
     public Task<BookingCard> ExecuteAsync(long userId, long id, int seats, CancellationToken ct) =>
         transactions.ExecuteAsync(async db =>
@@ -14,11 +15,11 @@ public sealed class ResizeBookingCommand(BookingTransactions transactions, TimeP
             var increase = seats > booking.Seats;
             var pass = increase ? await db.LockPassAsync(userId, ct) : null;
             var free = increase ? await db.FreeSeatsAsync(booking.Class, ct) : 0;
-            var now = clock.GetUtcNow().UtcDateTime;
-            var refund = booking.ChangeSize(seats, now, free, pass);
+            var time = clock.CheckBooking();
+            var refund = booking.ChangeSize(seats, time, free, pass);
             // решение: уменьшение тоже освобождает места. Выдаём их до формирования карточки.
             if (refund > 0)
-                await SeatAllocation.ReleaseAsync(db, booking.Class, now, userId, refund, ct);
+                await SeatAllocation.ReleaseAsync(db, booking.Class, time.CheckedAt, userId, refund, ct);
 
             if (db.ChangeTracker.HasChanges())
                 await db.SaveChangesAsync(ct);

@@ -6,7 +6,7 @@ namespace WebApi.Features.Shared;
 
 [ApiController]
 [Authorize]
-[ProducesResponseType<ProblemDetails>(400)]
-[ProducesResponseType(401)]
-[ProducesResponseType<ProblemDetails>(429)]
+[ProducesResponseType<ProblemDetails>(400, "application/problem+json")]
+[ProducesResponseType(typeof(void), 401)]
+[ProducesResponseType<ProblemDetails>(429, "application/problem+json")]
 public abstract class ClubController : BaseApiController;

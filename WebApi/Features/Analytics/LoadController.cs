@@ -12,8 +12,8 @@ public sealed class LoadController(GetLoadQuery query) : ClubController
 {
     [HttpGet]
     [TypeFilter<QueryValidation<LoadRequest>>]
-    [ProducesResponseType<LoadReport>(200)]
-    [ProducesResponseType(403)]
+    [ProducesResponseType<LoadReport>(200, "application/json")]
+    [ProducesResponseType(typeof(void), 403)]
     public Task<LoadReport> Load([FromQuery(Name = "")] LoadRequest request, CancellationToken ct) =>
         query.ExecuteAsync(request, ct);
 }

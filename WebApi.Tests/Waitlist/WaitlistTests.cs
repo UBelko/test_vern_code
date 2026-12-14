@@ -5,6 +5,7 @@ using DataAccessLayer.Errors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using WebApi.Features.Enrollments.Commands;
+using WebApi.Features.Shared;
 using WebApi.Features.Shared.Contracts;
 using WebApi.Features.Waitlist.Commands;
 
@@ -15,6 +16,59 @@ public sealed class WaitlistTests : ClubScenario
 {
     private static Task<JsonObject> Join(HttpClient client, long classId, int seats = 1, string key = "line") =>
         Send(client, "/enrollments/waitlist", 201, new { classId, seats }, key);
+
+    [TestMethod, TestCategory("Concurrency")]
+    [DataRow(1)]
+    [DataRow(2)]
+    public async Task FirstGroupDoesNotWaitForTheSecondMembersPass(int seats)
+    {
+        await using var app = new ApiApplicationFactory();
+        using var owner = app.CreateClient();
+        using var first = app.CreateClient();
+        using var second = app.CreateClient();
+        await Login(owner);
+        var firstId = await Login(first);
+        var secondId = await Login(second);
+        var lesson = await NewClass(seats);
+        var booking = await Book(owner, lesson, seats);
+        await Join(first, lesson, seats);
+        await Join(second, lesson);
+
+        await using var db = OpenDatabase();
+        await using var hold = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlAsync($"SELECT id FROM passes WHERE user_id = {secondId} FOR UPDATE");
+        await Send(owner, $"/enrollments/{booking["id"]}/cancel", post: true).WaitAsync(TimeSpan.FromSeconds(5));
+        var queue = await db.Waitlist.Where(x => x.ClassId == lesson).ToDictionaryAsync(x => x.UserId);
+        Assert.AreEqual("promoted", queue[firstId].Status);
+        Assert.AreEqual("waiting", queue[secondId].Status);
+        Assert.AreEqual(5 - seats, (await db.Passes.SingleAsync(x => x.UserId == firstId)).RemainingVisits);
+        Assert.AreEqual(5, (await db.Passes.SingleAsync(x => x.UserId == secondId)).RemainingVisits);
+    }
+
+    [TestMethod, TestCategory("Contract")]
+    public async Task RejectedRequestsDoNotJoinTheQueueOrSpendVisits()
+    {
+        await using var app = new ApiApplicationFactory();
+        using var member = app.CreateClient();
+        var user = await Login(member);
+        var open = await NewClass(2);
+        var started = await NewClass(start: DateTime.UtcNow.AddMinutes(-1));
+        var cancelled = await NewClass(cancelled: true);
+        foreach (var (lesson, reason) in new[] { (open, "seats-available"), (started, "class-started"), (cancelled, "class-cancelled") })
+        {
+            var error = await Send(member, "/enrollments/waitlist", 409, new { classId = lesson, seats = 1 }, "line");
+            Assert.AreEqual(reason, error["reason"]!.ToString());
+        }
+
+        await Book(member, open, 2, "line");
+        var original = await Join(member, open);
+        var conflict = await Send(member, "/enrollments/waitlist", 409, new { classId = open, seats = 2 }, "line");
+        Assert.AreEqual("idempotency-conflict", conflict["reason"]!.ToString());
+        Assert.IsTrue(JsonNode.DeepEquals(original, await Join(member, open)));
+        await using var db = OpenDatabase();
+        Assert.AreEqual(1, (await db.Waitlist.SingleAsync(x => x.UserId == user)).Seats);
+        Assert.AreEqual(3, (await db.Passes.SingleAsync(x => x.UserId == user)).RemainingVisits);
+    }
 
     [TestMethod]
     public async Task WholeGroupsWaitInOrderAndLeavingUnblocksNext()
@@ -98,7 +152,7 @@ public sealed class WaitlistTests : ClubScenario
         var options = new DbContextOptionsBuilder<ClubDbContext>()
             .UseNpgsql(TestDatabase.PostgresConnectionString)
             .AddInterceptors(new StopBeforePromotion());
-        var cancel = new CancelBookingCommand(Transactions(options.Options), TimeProvider.System);
+        var cancel = new CancelBookingCommand(Transactions(options.Options), new RequestClock(TimeProvider.System));
         await Assert.ThrowsExactlyAsync<IOException>(() => cancel.ExecuteAsync(ownerId, booking, default));
         await using var check = OpenDatabase();
         Assert.AreEqual("active", (await check.Enrollments.SingleAsync(x => x.ClassId == lesson)).Status);
@@ -123,7 +177,7 @@ public sealed class WaitlistTests : ClubScenario
         var input = new BookingInput { ClassId = lesson, Seats = 1 };
         var transactions = Transactions();
         var exit = new LeaveWaitlistCommand(transactions, TimeProvider.System);
-        var cancellation = new CancelBookingCommand(transactions, TimeProvider.System);
+        var cancellation = new CancelBookingCommand(transactions, new RequestClock(TimeProvider.System));
         var join = new JoinWaitlistCommand(transactions, TimeProvider.System);
         var entry = await join.ExecuteAsync(userId, input, "request", default);
         async Task<bool> Leave()
@@ -162,7 +216,7 @@ public sealed class WaitlistTests : ClubScenario
         await Join(member, lesson, 2);
         var duplicate = await Send(member, "/enrollments/waitlist", 409, new { classId = lesson, seats = 2 }, "group");
         Assert.AreEqual("already-waiting", duplicate["reason"]!.ToString());
-        var resize = new ResizeBookingCommand(Transactions(), TimeProvider.System);
+        var resize = new ResizeBookingCommand(Transactions(), new RequestClock(TimeProvider.System));
         var card = await resize.ExecuteAsync(userId, booking, 1, default);
         Assert.AreEqual(1, card.Pass.RemainingVisits);
         await Send(member, $"/enrollments/{booking}/cancel", post: true);

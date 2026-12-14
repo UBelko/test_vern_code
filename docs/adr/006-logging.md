@@ -24,7 +24,7 @@ jq -c 'select(.Category == "WebApi.Middleware.ExceptionHandlingMiddleware" and .
 
 ## Ошибки и контракт
 
-- [BookingConflictException](../../DataAccessLayer/Errors/BookingConflictException.cs) принимает одну из [типизированных причин](../../DataAccessLayer/Errors/BookingConflictReason.cs). Один и тот же `Code` используется в поле `reason` ответа `409`, в логах и в [описании OpenAPI](../../WebApi/Configuration/ClubOpenApi.cs). Набор допустимых причин зависит от операции.
+- [BookingConflictException](../../DataAccessLayer/Errors/BookingConflictException.cs) принимает одну из [типизированных причин](../../DataAccessLayer/Errors/BookingConflictReason.cs). Один и тот же `Code` используется в поле `reason` ответа `409`, в логах и в [описании Swagger](../../WebApi/Configuration/Swagger.cs). Набор допустимых причин зависит от операции.
 - [BookingNotFoundException](../../DataAccessLayer/Errors/BookingNotFoundException.cs) различает занятие, бронь и заявку очереди для диагностики. В HTTP-ответ `404` вид ресурса не попадает. Чужая и отсутствующая бронь выглядят одинаково.
 - Ошибки привязки и FluentValidation сохраняют прежние ответы `400`. Ошибки доступа и квоты сохраняют `401`, `403` и `429`. Дополнительные поля в ответы не вводились.
 

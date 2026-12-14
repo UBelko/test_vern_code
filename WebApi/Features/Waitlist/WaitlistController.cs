@@ -10,12 +10,13 @@ using WebApi.Features.Waitlist.Contracts;
 namespace WebApi.Features.Waitlist;
 
 [Route("enrollments/waitlist")]
-[ProducesResponseType(typeof(ProblemDetails), 404)]
+[ProducesResponseType(typeof(ProblemDetails), 404, "application/problem+json")]
 public sealed class WaitlistController(IValidator<SeatInput> validator) : ClubController
 {
     [HttpPost]
-    [ProducesResponseType<Queued>(201)]
-    [ProducesResponseType<ProblemDetails>(409)]
+    [ProducesResponseType<Queued>(201, "application/json")]
+    [ProducesResponseType<ProblemDetails>(409, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(415, "application/problem+json")]
     public async Task<IActionResult> Join(
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow), Required] BookingInput input,
         [FromHeader(Name = "Idempotency-Key"), Required] string key,
@@ -26,8 +27,8 @@ public sealed class WaitlistController(IValidator<SeatInput> validator) : ClubCo
     }
 
     [HttpPost("{id}/cancel")]
-    [ProducesResponseType<LeftQueue>(200)]
-    [ProducesResponseType<ProblemDetails>(409)]
+    [ProducesResponseType<LeftQueue>(200, "application/json")]
+    [ProducesResponseType<ProblemDetails>(409, "application/problem+json")]
     public Task<LeftQueue> Leave(long id, [FromServices] LeaveWaitlistCommand command, CancellationToken ct) =>
         command.ExecuteAsync(CurrentUserId, id, ct);
 }

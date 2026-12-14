@@ -28,14 +28,14 @@ internal static class SwaggerRegistration
                 BearerFormat = "JWT"
             });
             options.SupportNonNullableReferenceTypes();
-            options.OperationFilter<ClubOpenApi>();
-            options.SchemaFilter<ClubOpenApi>();
-            options.DocumentFilter<ClubOpenApi>();
+            options.OperationFilter<SwaggerFilters>();
+            options.SchemaFilter<SwaggerFilters>();
+            options.DocumentFilter<SwaggerFilters>();
         });
     }
 }
 
-public sealed class ClubOpenApi : IOperationFilter, ISchemaFilter, IDocumentFilter
+internal sealed class SwaggerFilters : IOperationFilter, ISchemaFilter, IDocumentFilter
 {
     public void Apply(OpenApiDocument document, DocumentFilterContext context)
     {
@@ -61,9 +61,6 @@ public sealed class ClubOpenApi : IOperationFilter, ISchemaFilter, IDocumentFilt
 
     public void Apply(OpenApiOperation operation, OperationFilterContext context)
     {
-        if (operation.RequestBody != null)
-            operation.Responses["415"] = new OpenApiResponse { Description = "Unsupported Media Type" };
-
         if (context.MethodInfo.DeclaringType?.IsAssignableTo(typeof(ClubController)) != true)
             return;
 
@@ -74,22 +71,17 @@ public sealed class ClubOpenApi : IOperationFilter, ISchemaFilter, IDocumentFilt
         operation.Security.Add(new OpenApiSecurityRequirement { [bearer] = Array.Empty<string>() });
         if (operation.Responses.TryGetValue("409", out var conflict))
         {
-            conflict.Content.Clear();
-            conflict.Content["application/problem+json"] = new OpenApiMediaType
+            var problem = conflict.Content["application/problem+json"];
+            problem.Schema = new OpenApiSchema
             {
-                Schema = new OpenApiSchema
+                AllOf = { problem.Schema },
+                Required = new HashSet<string> { "title", "status", "reason" },
+                Properties =
                 {
-                    Type = "object",
-                    Required = new HashSet<string> { "title", "status", "reason" },
-                    Properties =
+                    ["reason"] = new OpenApiSchema
                     {
-                        ["status"] = new OpenApiSchema { Type = "integer", Enum = { new OpenApiInteger(409) } },
-                        ["title"] = new OpenApiSchema { Type = "string" },
-                        ["reason"] = new OpenApiSchema
-                        {
-                            Type = "string",
-                            Enum = Reasons(context).Select(x => (IOpenApiAny)new OpenApiString(x.Code)).ToList()
-                        }
+                        Type = "string",
+                        Enum = Reasons(context).Select(x => (IOpenApiAny)new OpenApiString(x.Code)).ToList()
                     }
                 }
             };
@@ -97,10 +89,20 @@ public sealed class ClubOpenApi : IOperationFilter, ISchemaFilter, IDocumentFilt
 
         foreach (var parameter in operation.Parameters)
         {
-            if (parameter.Name is "from" or "to")
-                parameter.Schema.Format = context.MethodInfo.DeclaringType == typeof(LoadController) ? "date" : null;
             if (parameter.Name == "Idempotency-Key")
                 parameter.Schema.Pattern = @"\S";
+            if (parameter.Name is not ("from" or "to"))
+                continue;
+
+            var report = context.MethodInfo.DeclaringType == typeof(LoadController);
+            var start = parameter.Name == "from";
+            parameter.Schema.Format = report ? "date" : null;
+            parameter.Description = report
+                ? "Дата UTC включительно. Допустим отчёт за один день."
+                : (start ? "Начало включительно." : "Конец не включён, строго позже from.") +
+                  " ISO 8601. Без смещения используется UTC.";
+            parameter.Example = new OpenApiString(report ? "2026-09-22"
+                : start ? "2026-09-22T00:00:00Z" : "2026-09-23T00:00:00Z");
         }
     }
 

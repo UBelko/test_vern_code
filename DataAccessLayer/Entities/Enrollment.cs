@@ -30,12 +30,12 @@ public class Enrollment : IEntity
     public const string Active = "active";
     public const string Cancelled = "cancelled";
 
-    public static Enrollment Issue(Class lesson, Pass pass, int seats, int free, DateTime now, string? requestHash = null)
+    public static Enrollment Issue(Class lesson, Pass pass, int seats, int free, BookingTime time, string? requestHash = null)
     {
-        lesson.EnsureOpen(now);
+        lesson.EnsureOpen(time.CheckedAt);
         if (seats > free)
             throw new BookingConflictException(BookingConflictReason.CapacityExceeded);
-        pass.Debit(seats, now);
+        pass.Debit(seats, time.RequestedAt);
         return new Enrollment
         {
             UserId = pass.UserId,
@@ -43,19 +43,19 @@ public class Enrollment : IEntity
             Class = lesson,
             Seats = seats,
             Status = Active,
-            // решение: сохраняем исходное число мест для повтора покупки, даже если бронь позднее изменилась.
+            // решение: для повторов храним исходное число мест.
             RequestHash = requestHash,
             RequestedSeats = requestHash is null ? null : seats,
-            CreatedAt = BookingTime.ForStorage(now)
+            CreatedAt = BookingTime.ForStorage(time.CheckedAt)
         };
     }
 
-    public int ChangeSize(int seats, DateTime now, int free, Pass? payer)
+    public int ChangeSize(int seats, BookingTime time, int free, Pass? payer)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seats);
         if (Status == Cancelled)
             throw new BookingConflictException(BookingConflictReason.EnrollmentCancelled);
-        Class.EnsureOpen(now);
+        Class.EnsureOpen(time.CheckedAt);
         var delta = seats - Seats;
         if (delta > 0)
         {
@@ -63,19 +63,19 @@ public class Enrollment : IEntity
                 throw new BookingConflictException(BookingConflictReason.CapacityExceeded);
             if (payer?.UserId != UserId)
                 throw new InvalidOperationException("The pass must belong to the booking owner.");
-            payer.Debit(delta, now);
+            payer.Debit(delta, time.RequestedAt);
         }
         Seats = seats;
         return Math.Max(0, -delta);
     }
 
-    public int Cancel(DateTime now)
+    public int Cancel(BookingTime time)
     {
         if (Status == Cancelled)
             return 0;
-        var refund = Class.RefundFor(Seats, now);
+        var refund = Class.RefundFor(Seats, time);
         Status = Cancelled;
-        CancelledAt = BookingTime.ForStorage(now);
+        CancelledAt = BookingTime.ForStorage(time.CheckedAt);
         RefundedVisits = refund;
         return refund;
     }

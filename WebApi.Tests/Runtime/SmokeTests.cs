@@ -16,6 +16,7 @@ public sealed class SmokeTests : ClubScenario
         var email = "user001@club.test";
         using var denied = await client.PostAsJsonAsync("/auth/login", new { email, password = "wrong" });
         Assert.AreEqual(HttpStatusCode.Unauthorized, denied.StatusCode);
+        Assert.AreEqual("application/problem+json", denied.Content.Headers.ContentType?.MediaType);
         using var login = await client.PostAsJsonAsync("/auth/login", new
         {
             email,

@@ -10,7 +10,7 @@ public sealed class ScheduleController(GetScheduleQuery query) : ClubController
 {
     [HttpGet]
     [TypeFilter<QueryValidation<ScheduleRequest>>]
-    [ProducesResponseType<SchedulePage>(200)]
+    [ProducesResponseType<SchedulePage>(200, "application/json")]
     public async Task<ActionResult<SchedulePage>> List([FromQuery(Name = "")] ScheduleRequest request, CancellationToken ct)
     {
         var page = await query.ExecuteAsync(CurrentUserId, request, ct);

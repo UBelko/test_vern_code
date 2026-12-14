@@ -1,8 +1,4 @@
-using AutoMapper.Internal;
-using DataAccessLayer.Entities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using WebApi.Features.Schedule.Contracts;
 
 namespace WebApi.Tests.Schedule;
 
@@ -10,18 +6,28 @@ namespace WebApi.Tests.Schedule;
 public sealed class ScheduleTests : ClubScenario
 {
     [TestMethod]
-    public async Task AutoMapperOnlyProjectsTheScheduleAndDoesNotRegisterAnObjectMapper()
+    public async Task ScheduleShowsTheSameFreeSeatsAndOnlyTheCurrentMembersActiveSeats()
     {
         await using var app = new ApiApplicationFactory();
-        using var scope = app.Services.CreateScope();
-        var services = scope.ServiceProvider;
-        Assert.IsNull(services.GetService<AutoMapper.IMapper>());
-        var config = services.GetRequiredService<AutoMapper.IConfigurationProvider>();
-        config.AssertConfigurationIsValid();
-        var map = config.Internal().GetAllTypeMaps().Single();
-        Assert.IsTrue(map.Projection);
-        Assert.AreEqual(typeof(Class), map.SourceType);
-        Assert.AreEqual(typeof(ScheduleRow), map.DestinationType);
+        using var member = app.CreateClient();
+        using var guest = app.CreateClient();
+        await Login(member);
+        await Login(guest);
+        var at = DateTime.UtcNow.Date.AddDays(82);
+        var lesson = await NewClass(8, at);
+        await Book(member, lesson, 2);
+        await Book(guest, lesson);
+        var cancelled = await Book(member, lesson, 3);
+        await Send(member, $"/enrollments/{cancelled["id"]}/cancel", post: true);
+
+        var path = $"/schedule?from={at:O}&to={at.AddHours(1):O}";
+        foreach (var (client, seats) in new[] { (member, 2), (guest, 1) })
+        {
+            var row = (await Send(client, path))["items"]!.AsArray().Single()!;
+            Assert.AreEqual(lesson, row["classId"]!.GetValue<long>());
+            Assert.AreEqual(5, row["freeSeats"]!.GetValue<int>());
+            Assert.AreEqual(seats, row["mySeats"]!.GetValue<int>());
+        }
     }
 
     [TestMethod]

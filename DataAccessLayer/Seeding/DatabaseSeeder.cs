@@ -160,6 +160,8 @@ public static class DatabaseSeeder
                 pass.RemainingVisits -= seats;
             }
 
+            DateTime? cancelledAt = cancelled ? CancelledBetween(createdAt, scheduledClass.StartsAt, random) : null;
+            var fullRefund = scheduledClass.IsCancelled || scheduledClass.StartsAt - cancelledAt >= TimeSpan.FromHours(2);
             enrollments.Add(new Enrollment
             {
                 UserId = user.Id,
@@ -167,9 +169,8 @@ public static class DatabaseSeeder
                 Seats = seats,
                 Status = cancelled ? "cancelled" : "active",
                 CreatedAt = createdAt,
-                CancelledAt = cancelled
-                    ? CancelledBetween(createdAt, scheduledClass.StartsAt, random)
-                    : null
+                CancelledAt = cancelledAt,
+                RefundedVisits = cancelled ? (fullRefund ? seats : 0) : null
             });
         }
 

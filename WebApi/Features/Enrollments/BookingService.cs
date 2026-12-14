@@ -34,6 +34,67 @@ public sealed class BookingService(ClubDbContext db, TimeProvider clock)
         return Created(booking);
     }
 
+    public async Task<BookingCard> ResizeAsync(long userId, long id, int seats, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var (lesson, booking) = await LockBookingAsync(userId, id, ct);
+        if (booking.Status == "cancelled")
+            throw new BookingException("enrollment-cancelled");
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        CheckClass(lesson, now);
+        var delta = seats - booking.Seats;
+        if (delta != 0)
+        {
+            var pass = await LockPassAsync(userId, ct);
+            if (delta > 0)
+                CheckPurchase(pass, delta, await FreeSeatsAsync(lesson, ct), now);
+
+            pass.RemainingVisits -= delta;
+            booking.Seats = seats;
+            await db.SaveChangesAsync(ct);
+        }
+
+        var card = await CardAsync(userId, id, ct);
+        await transaction.CommitAsync(ct);
+        return card;
+    }
+
+    public async Task<Cancellation> CancelAsync(long userId, long id, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var (lesson, booking) = await LockBookingAsync(userId, id, ct);
+        if (booking.Status == "cancelled")
+            return new Cancellation(id, booking.Status, booking.RefundedVisits ?? 0);
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (!lesson.IsCancelled && lesson.StartsAt <= now)
+            throw new BookingException("class-started");
+
+        var refund = lesson.IsCancelled || lesson.StartsAt - now >= TimeSpan.FromHours(2) ? booking.Seats : 0;
+        if (refund > 0)
+        {
+            var pass = await LockPassAsync(userId, ct);
+            pass.RemainingVisits += refund;
+        }
+
+        booking.Status = "cancelled";
+        booking.CancelledAt = StoredTime(now);
+        booking.RefundedVisits = refund;
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return new Cancellation(id, booking.Status, refund);
+    }
+
+    private async Task<(Class, Enrollment)> LockBookingAsync(long userId, long id, CancellationToken ct)
+    {
+        var owned = db.Enrollments.Where(x => x.Id == id && x.UserId == userId);
+        var classId = await owned.Select(x => (long?)x.ClassId).SingleOrDefaultAsync(ct)
+            ?? throw new BookingException();
+        var lesson = await LockClassAsync(classId, ct);
+        return (lesson, await owned.SingleAsync(ct));
+    }
+
     public async Task<BookingCard> CardAsync(long userId, long id, CancellationToken ct)
     {
         // решение: читаем баланс и бронь одним запросом, включая отменённые клубом занятия.

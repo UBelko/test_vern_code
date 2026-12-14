@@ -16,6 +16,20 @@ public sealed class EnrollmentsController(BookingService bookings) : ClubControl
         return StatusCode(201, await bookings.CreateAsync(CurrentUserId, input, key, ct));
     }
 
+    [HttpPost("{id}/seats")]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public Task<BookingCard> Resize(long id, SeatInput input, CancellationToken ct)
+    {
+        return bookings.ResizeAsync(CurrentUserId, id, input.Seats, ct);
+    }
+
+    [HttpPost("{id}/cancel")]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public Task<Cancellation> Cancel(long id, CancellationToken ct)
+    {
+        return bookings.CancelAsync(CurrentUserId, id, ct);
+    }
+
     [HttpGet("{id}")]
     public Task<BookingCard> Get(long id, CancellationToken ct)
     {

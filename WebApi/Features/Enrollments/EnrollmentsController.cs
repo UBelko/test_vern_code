@@ -3,8 +3,10 @@ using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using WebApi.Features.Enrollments.Commands;
+using WebApi.Features.Enrollments.Contracts;
 using WebApi.Features.Enrollments.Queries;
 using WebApi.Features.Shared;
+using WebApi.Features.Shared.Contracts;
 
 namespace WebApi.Features.Enrollments;
 

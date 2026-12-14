@@ -1,5 +1,6 @@
 using DataAccessLayer.Bookings;
 using DataAccessLayer.Entities;
+using WebApi.Features.Enrollments.Contracts;
 using WebApi.Features.Waitlist;
 
 namespace WebApi.Features.Enrollments.Commands;

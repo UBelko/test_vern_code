@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
-using WebApi.Features.Analytics;
-using WebApi.Features.Schedule;
+using WebApi.Features.Analytics.Contracts;
+using WebApi.Features.Schedule.Contracts;
 
 namespace WebApi.Configuration;
 

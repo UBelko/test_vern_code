@@ -1,11 +1,10 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
-using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using WebApi.Features.Shared;
 
-namespace WebApi.Features.Schedule;
+namespace WebApi.Features.Schedule.Contracts;
 
 public sealed class ScheduleRequest
 {
@@ -23,13 +22,4 @@ public sealed class ScheduleRequest
 
     [FromQuery(Name = "continuationToken")]
     public string? ContinuationToken { get; init; }
-}
-
-public sealed class ScheduleRequestValidator : AbstractValidator<ScheduleRequest>
-{
-    public ScheduleRequestValidator()
-    {
-        RuleFor(x => x.From).NotNull();
-        RuleFor(x => x.To).NotNull().GreaterThan(x => x.From);
-    }
 }

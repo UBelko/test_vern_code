@@ -3,7 +3,9 @@ using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using WebApi.Features.Shared;
+using WebApi.Features.Shared.Contracts;
 using WebApi.Features.Waitlist.Commands;
+using WebApi.Features.Waitlist.Contracts;
 
 namespace WebApi.Features.Waitlist;
 

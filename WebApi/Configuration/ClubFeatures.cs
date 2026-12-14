@@ -1,13 +1,16 @@
 using DataAccessLayer.Bookings;
 using FluentValidation;
-using WebApi.Features.Analytics;
+using WebApi.Features.Analytics.Contracts;
 using WebApi.Features.Analytics.Queries;
+using WebApi.Features.Analytics.Validation;
 using WebApi.Features.Auth.Commands;
 using WebApi.Features.Enrollments.Commands;
 using WebApi.Features.Enrollments.Queries;
-using WebApi.Features.Schedule;
+using WebApi.Features.Schedule.Contracts;
 using WebApi.Features.Schedule.Queries;
-using WebApi.Features.Shared;
+using WebApi.Features.Schedule.Validation;
+using WebApi.Features.Shared.Contracts;
+using WebApi.Features.Shared.Validation;
 using WebApi.Features.Waitlist.Commands;
 
 namespace WebApi.Configuration;

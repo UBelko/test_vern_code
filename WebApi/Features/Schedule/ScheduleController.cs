@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using WebApi.Features.Schedule.Contracts;
 using WebApi.Features.Schedule.Queries;
 using WebApi.Features.Shared;
 

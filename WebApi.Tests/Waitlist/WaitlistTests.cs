@@ -4,7 +4,7 @@ using DataAccessLayer.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using WebApi.Features.Enrollments.Commands;
-using WebApi.Features.Shared;
+using WebApi.Features.Shared.Contracts;
 using WebApi.Features.Waitlist.Commands;
 
 namespace WebApi.Tests.Waitlist;

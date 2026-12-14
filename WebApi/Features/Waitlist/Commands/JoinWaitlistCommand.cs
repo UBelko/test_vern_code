@@ -1,7 +1,9 @@
 using DataAccessLayer.Bookings;
 using DataAccessLayer.Entities;
 using Microsoft.EntityFrameworkCore;
-using WebApi.Features.Shared;
+using WebApi.Features.Shared.Contracts;
+using WebApi.Features.Shared.Validation;
+using WebApi.Features.Waitlist.Contracts;
 
 namespace WebApi.Features.Waitlist.Commands;
 

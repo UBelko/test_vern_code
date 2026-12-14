@@ -4,7 +4,9 @@ using Swashbuckle.AspNetCore.SwaggerGen;
 using WebApi.Auth;
 using WebApi.Features.Analytics;
 using WebApi.Features.Enrollments;
+using WebApi.Features.Enrollments.Contracts;
 using WebApi.Features.Shared;
+using WebApi.Features.Shared.Contracts;
 using WebApi.Features.Waitlist;
 
 namespace WebApi.Configuration;

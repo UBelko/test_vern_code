@@ -3,6 +3,7 @@ using DataAccessLayer;
 using DataAccessLayer.Entities;
 using Microsoft.EntityFrameworkCore;
 using WebApi.Auth;
+using WebApi.Features.Schedule.Contracts;
 
 namespace WebApi.Features.Schedule.Queries;
 

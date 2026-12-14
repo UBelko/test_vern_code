@@ -1,6 +1,7 @@
 using AutoMapper;
 using DataAccessLayer.Entities;
-using WebApi.Features.Shared;
+using WebApi.Features.Schedule.Contracts;
+using WebApi.Features.Shared.Contracts;
 
 namespace WebApi.Features.Schedule.Queries;
 

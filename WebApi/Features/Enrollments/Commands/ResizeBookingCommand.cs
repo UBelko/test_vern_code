@@ -1,4 +1,5 @@
 using DataAccessLayer.Bookings;
+using WebApi.Features.Enrollments.Contracts;
 using WebApi.Features.Enrollments.Queries;
 using WebApi.Features.Waitlist;
 

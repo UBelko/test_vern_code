@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
 using WebApi.Auth;
+using WebApi.Features.Schedule.Contracts;
 
 namespace WebApi.Features.Schedule.Queries;
 

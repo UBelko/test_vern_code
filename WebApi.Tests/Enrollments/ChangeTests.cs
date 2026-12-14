@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using WebApi.Features.Enrollments.Commands;
 using WebApi.Features.Enrollments.Queries;
-using WebApi.Features.Shared;
+using WebApi.Features.Shared.Contracts;
 
 namespace WebApi.Tests.Enrollments;
 

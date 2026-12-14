@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WebApi.Features.Analytics.Contracts;
 using WebApi.Features.Analytics.Queries;
 using WebApi.Features.Shared;
 

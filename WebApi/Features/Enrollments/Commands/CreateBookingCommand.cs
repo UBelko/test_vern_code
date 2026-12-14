@@ -1,7 +1,9 @@
 using DataAccessLayer.Bookings;
 using DataAccessLayer.Entities;
 using Microsoft.EntityFrameworkCore;
-using WebApi.Features.Shared;
+using WebApi.Features.Enrollments.Contracts;
+using WebApi.Features.Shared.Contracts;
+using WebApi.Features.Shared.Validation;
 
 namespace WebApi.Features.Enrollments.Commands;
 

@@ -2,7 +2,7 @@ using AutoMapper.Internal;
 using DataAccessLayer.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using WebApi.Features.Schedule;
+using WebApi.Features.Schedule.Contracts;
 
 namespace WebApi.Tests.Schedule;
 

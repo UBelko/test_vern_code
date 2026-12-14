@@ -1,5 +1,3 @@
-namespace WebApi.Features.Waitlist;
+namespace WebApi.Features.Waitlist.Contracts;
 
 public sealed record Queued(long Id, long ClassId, int Seats, int Position, DateTime CreatedAt);
-
-public sealed record LeftQueue(long Id, string Status);

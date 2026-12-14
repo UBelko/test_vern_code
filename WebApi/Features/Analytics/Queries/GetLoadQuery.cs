@@ -1,7 +1,8 @@
 using DataAccessLayer;
 using DataAccessLayer.Entities;
 using Microsoft.EntityFrameworkCore;
-using WebApi.Features.Shared;
+using WebApi.Features.Analytics.Contracts;
+using WebApi.Features.Shared.Contracts;
 
 namespace WebApi.Features.Analytics.Queries;
 

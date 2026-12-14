@@ -1,5 +1,6 @@
 using DataAccessLayer.Bookings;
 using Microsoft.EntityFrameworkCore;
+using WebApi.Features.Waitlist.Contracts;
 
 namespace WebApi.Features.Waitlist.Commands;
 

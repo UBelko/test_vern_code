@@ -74,6 +74,7 @@ app.UseSwagger();
 app.UseSwaggerUI();
 
 app.UseAuthentication();
+app.UseMiddleware<MemberQuotaMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();

@@ -15,4 +15,4 @@
 
 Локальная блокировка не покрыла бы второй экземпляр API. Отдельная координация через Redis добавила бы ещё одну точку отказа при записи. Длительная конкуренция за одно занятие остаётся последовательной.
 
-Проверки — [гонки и повторы](../../WebApi.Tests/Enrollments/BookingTests.cs), [реальные процессы](../../WebApi.Tests/HttpTests.cs) и [откат между сохранениями](../../WebApi.Tests/Waitlist/WaitlistTests.cs).
+Проверки — [гонки и повторы](../../WebApi.Tests/Enrollments/BookingTests.cs), [реальные процессы](../../WebApi.Tests/Runtime/HttpTests.cs) и [откат между сохранениями](../../WebApi.Tests/Waitlist/WaitlistTests.cs).

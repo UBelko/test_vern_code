@@ -1,8 +1,12 @@
 # Fitness Club · записка к решению
 
-[Запуск и тесты](README.md) · [Интерфейс API](docs/openapi.json) · [Решения и их причины](docs/DECISIONS.md) · [Сценарии](docs/USER_STORIES.md) · [Устройство и проверки](docs/DESIGN.md)
+[Запуск и тесты](README.md) · [Интерфейс API](docs/openapi.json) · [Решения и их причины](docs/DECISIONS.md) · [Сценарии](docs/USER_STORIES.md) · [Группы тестов](docs/TESTING.md) · [Устройство и проверки](docs/DESIGN.md)
 
 Реализованы восемь операций из [задания](ЗАДАНИЕ.md). Swagger UI доступен по `/swagger`, актуальная схема по `/swagger/v1/swagger.json`, её статическая копия по `/openapi.json`. Тест сравнивает содержимое обеих схем. Каждой пометке `// решение:` соответствует строка с обоснованием и ссылкой на код в `docs/DECISIONS.md`.
+
+Код восьми операций сгруппирован по предметным областям. Пять команд лежат в `Commands`, три запроса в `Queries`. Имена обработчиков заканчиваются на `Command` или `Query`. Общие модели HTTP вынесены в `Shared`.
+
+Команда `dotnet test` выполняет группы `Unit`, `Integration`, `BDD` и `E2E`. Тесты с данными запускают через Testcontainers одну пару PostgreSQL и Redis на прогон. Это позволяет запускать `Unit` без Docker и сохраняет возможность задать внешние подключения. Русскоязычные [сценарии BDD](WebApi.Tests/Acceptance/Bookings.feature) выполняются в существующем проекте MSTest.
 
 ## Бронь и баланс
 

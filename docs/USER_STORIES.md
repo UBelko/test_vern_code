@@ -2,6 +2,8 @@
 
 [Контракт](../ЗАДАНИЕ.md) · [Тесты](../WebApi.Tests) · [Решения по очереди](adr/003-waitlist.md)
 
+[Исполняемые сценарии на русском](../WebApi.Tests/Acceptance/Bookings.feature) охватывают все восемь маршрутов. [Шаги Reqnroll](../WebApi.Tests/Acceptance/BookingSteps.cs) выполняют HTTP-запросы и сверяют эффект покупки и отказа с PostgreSQL. Отдельный запуск — `dotnet test --filter "TestCategory=BDD"`.
+
 Все примеры предполагают действующий JWT. Клиент может быть администратором. Только отчёт требует роли `admin`.
 
 | § | Когда | Что я хочу сделать | Ожидаемый результат |

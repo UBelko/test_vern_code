@@ -2,7 +2,7 @@
 
 Один процесс ASP.NET Core обслуживает восемь операций клуба. Несколько экземпляров могут работать с одной БД PostgreSQL и общим Redis. PostgreSQL хранит брони, очередь, посещения и данные повторов. Redis хранит только состояние квоты для этих операций.
 
-[Требования](../ЗАДАНИЕ.md) · [Записка к сдаче](../SOLUTION.md) · [Решения и их причины](DECISIONS.md) · [Истории и приёмка](USER_STORIES.md) · [OpenAPI](openapi.json)
+[Требования](../ЗАДАНИЕ.md) · [Записка к сдаче](../SOLUTION.md) · [Решения и их причины](DECISIONS.md) · [Истории и приёмка](USER_STORIES.md) · [Группы тестов](TESTING.md) · [OpenAPI](openapi.json)
 
 ## Границы компонентов
 
@@ -30,7 +30,9 @@ flowchart TD
 | [Schedule](../WebApi/Features/Schedule) | — | Страница занятий с агрегатами мест |
 | [Analytics](../WebApi/Features/Analytics) | — | Суммы по дню и залу для администратора |
 
-Контроллеры отвечают за HTTP и извлечение идентификатора из JWT. ASP.NET Core связывает параметры строки запроса с [ScheduleRequest](../WebApi/Features/Schedule/ScheduleRequest.cs) и [LoadRequest](../WebApi/Features/Analytics/LoadRequest.cs). [QueryDateBinder](../WebApi/Features/QueryDateBinder.cs) разбирает даты и время. [Фильтр](../WebApi/Features/QueryValidation.cs) вызывает FluentValidation для проверки интервала и отклоняет явно переданные пустые параметры. Проверка числа мест также использует FluentValidation.
+Внутри каждой области команды находятся в `Commands/*Command.cs`, запросы в `Queries/*Query.cs`. Контракты ответа лежат в `Contracts.cs` соответствующей области. Общие типы HTTP размещены в [Shared](../WebApi/Features/Shared), регистрация компонентов и OpenAPI в [Configuration](../WebApi/Configuration).
+
+Контроллеры отвечают за HTTP и извлечение идентификатора из JWT. ASP.NET Core связывает параметры строки запроса с [ScheduleRequest](../WebApi/Features/Schedule/ScheduleRequest.cs) и [LoadRequest](../WebApi/Features/Analytics/LoadRequest.cs). [QueryDateBinder](../WebApi/Features/Shared/QueryDateBinder.cs) разбирает даты и время. [Фильтр](../WebApi/Features/Shared/QueryValidation.cs) вызывает FluentValidation для проверки интервала и отклоняет явно переданные пустые параметры. Проверка числа мест также использует FluentValidation.
 
 AutoMapper строит проекцию расписания через `ProjectTo`, остальные запросы используют явные выражения EF Core. [Модель](../DataAccessLayer/Entities) проверяет переходы состояния и остатки. [Слой записи](../DataAccessLayer/Bookings) задаёт транзакцию и порядок захвата строк.
 
@@ -39,7 +41,7 @@ AutoMapper строит проекцию расписания через `Projec
 ```mermaid
 sequenceDiagram
     participant C as Клиент
-    participant A as CancelBooking
+    participant A as CancelBookingCommand
     participant P as PostgreSQL
     participant W as SeatAllocation
     C->>A: Отменить свою бронь
@@ -77,14 +79,14 @@ sequenceDiagram
 | `make up` | Запускает заданные PostgreSQL и Redis, ждёт готовности |
 | `make run PORT=5081` | Запускает API на выбранном порту |
 | `make openapi PORT=5081` | Сохраняет схему с уже работающего экземпляра. Следующая сборка встраивает копию |
-| `make test` | Запускает тесты с отдельной БД |
+| `make test` | Запускает все группы с отдельной БД. По умолчанию Testcontainers запускает службы сам |
 | `make build` | Проверяет файлы зависимостей, собирает Release и публикует в `artifacts/api` |
 | `make check` | Выполняет сборку, проверку формата и модели EF, затем тесты. Отчёт успешного запуска в `artifacts/tests/club.trx` |
 | `make image` | Собирает `fitnessclub:local` в две стадии на Alpine |
 | `make run-image PORT=5081` | Подключает контейнер к сети исходного Compose, открывает порт на loopback |
 | `make stop` | Останавливает зависимости, сохраняя данные |
 
-Без Make после запуска зависимостей можно вызвать `sh deployments/verify.sh`. Переменные `TEST_POSTGRES` и `TEST_REDIS` переопределяют подключения тестов. Роли PostgreSQL для тестов нужно право создать и удалить тестовую БД. Для проверки SIGTERM нужен POSIX с утилитой `kill`. В Windows этот сценарий помечается как непроверенный.
+Без Make доступна команда `sh deployments/verify.sh`. Для `make check` и `make test` запускать Compose заранее не требуется. [Инструкция для тестов](TESTING.md) описывает выбор групп, подключение внешних служб и ограничение проверки SIGTERM в Windows.
 
 ### Проверка остановки и конкуренции
 

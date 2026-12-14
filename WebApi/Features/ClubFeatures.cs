@@ -18,6 +18,8 @@ internal static class ClubFeatures
         services.AddSingleton<AutoMapper.IConfigurationProvider>(
             new AutoMapper.MapperConfiguration(cfg => cfg.AddProfile<ScheduleProfile>()));
         services.AddSingleton<IValidator<SeatInput>, SeatInputValidator>();
+        services.AddSingleton<IValidator<LoadRequest>, LoadRequestValidator>();
+        services.AddSingleton<IValidator<ScheduleRequest>, ScheduleRequestValidator>();
         services.AddScoped<Login>();
         services.AddScoped<BookingTransactions>();
         services.AddScoped<CreateBooking>();

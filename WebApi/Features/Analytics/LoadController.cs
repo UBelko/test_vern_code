@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,17 +8,9 @@ namespace WebApi.Features.Analytics;
 public sealed class LoadController(GetLoad query) : ClubController
 {
     [HttpGet]
+    [TypeFilter<QueryValidation<LoadRequest>>]
     [ProducesResponseType<LoadReport>(200)]
     [ProducesResponseType(403)]
-    public async Task<ActionResult<LoadReport>> Load(
-        [FromQuery, Required] string from, [FromQuery, Required] string to,
-        CancellationToken ct, [FromQuery] long? roomId = null)
-    {
-        if (!DateOnly.TryParseExact(from, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var first) ||
-            !DateOnly.TryParseExact(to, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var last) ||
-            last < first || (roomId == null && Request.Query.ContainsKey("roomId")))
-            return Problem(statusCode: 400);
-
-        return await query.ExecuteAsync(first, last, roomId, ct);
-    }
+    public Task<LoadReport> Load([FromQuery(Name = "")] LoadRequest request, CancellationToken ct) =>
+        query.ExecuteAsync(request, ct);
 }

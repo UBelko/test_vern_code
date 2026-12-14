@@ -92,8 +92,8 @@ public sealed class ClubOpenApi : IOperationFilter, ISchemaFilter, IDocumentFilt
 
         foreach (var parameter in operation.Parameters)
         {
-            if (parameter.Name is "from" or "to" && context.MethodInfo.DeclaringType == typeof(LoadController))
-                parameter.Schema.Format = "date";
+            if (parameter.Name is "from" or "to")
+                parameter.Schema.Format = context.MethodInfo.DeclaringType == typeof(LoadController) ? "date" : null;
             if (parameter.Name == "Idempotency-Key")
                 parameter.Schema.Pattern = @"\S";
         }

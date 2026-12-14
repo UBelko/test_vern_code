@@ -10,8 +10,11 @@ public sealed record LoadReport(List<LoadRow> Items);
 
 public sealed class GetLoad(ClubDbContext db)
 {
-    public async Task<LoadReport> ExecuteAsync(DateOnly first, DateOnly last, long? roomId, CancellationToken ct)
+    public async Task<LoadReport> ExecuteAsync(LoadRequest request, CancellationToken ct)
     {
+        var first = request.From!.Value;
+        var last = request.To!.Value;
+        var roomId = request.RoomId;
         var lower = first.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var classes = db.Classes.Where(x => x.StartsAt >= lower);
         if (last != DateOnly.MaxValue)

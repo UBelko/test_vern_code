@@ -21,7 +21,7 @@ builder.Host.UseDefaultServiceProvider(options =>
     options.ValidateOnBuild = true;
 });
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.ModelMetadataDetailsProviders.Add(new QueryParameterMetadata()));
 builder.Services.AddClubSwagger();
 builder.Services.AddClubFeatures();
 // решение: даём активным запросам до 30 секунд на завершение транзакций при остановке хоста.

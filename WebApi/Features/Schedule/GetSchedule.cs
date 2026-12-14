@@ -12,9 +12,13 @@ public sealed record SchedulePage(List<ScheduleRow> Items, string? ContinuationT
 
 public sealed class GetSchedule(ClubDbContext db, JwtOptions jwt, AutoMapper.IConfigurationProvider projection)
 {
-    public async Task<SchedulePage?> ExecuteAsync(long userId, DateTime first, DateTime end,
-        long? roomId, int limit, string? continuationToken, CancellationToken ct)
+    public async Task<SchedulePage?> ExecuteAsync(long userId, ScheduleRequest request, CancellationToken ct)
     {
+        var first = request.From!.Value;
+        var end = request.To!.Value;
+        var roomId = request.RoomId;
+        var limit = request.Limit;
+        var continuationToken = request.ContinuationToken;
         var cursor = new ScheduleCursor(jwt, first, end, roomId);
         var lower = Ceiling(first);
         var upper = Ceiling(end);

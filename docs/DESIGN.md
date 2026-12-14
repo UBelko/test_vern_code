@@ -30,9 +30,9 @@ flowchart TD
 | [Schedule](../WebApi/Features/Schedule) | — | Страница занятий с агрегатами мест |
 | [Analytics](../WebApi/Features/Analytics) | — | Суммы по дню и залу для администратора |
 
-Внутри каждой области команды находятся в `Commands/*Command.cs`, запросы в `Queries/*Query.cs`. Контракты ответа лежат в `Contracts.cs` соответствующей области. Общие типы HTTP размещены в [Shared](../WebApi/Features/Shared), регистрация компонентов и OpenAPI в [Configuration](../WebApi/Configuration).
+Внутри каждой области команды находятся в `Commands/*Command.cs`, запросы в `Queries/*Query.cs`. Запросы, ответы и вложенные DTO находятся в `Contracts` соответствующей области, валидаторы в `Validation`. Общие модели HTTP размещены в [Shared/Contracts](../WebApi/Features/Shared/Contracts), регистрация компонентов и OpenAPI в [Configuration](../WebApi/Configuration).
 
-Контроллеры отвечают за HTTP и извлечение идентификатора из JWT. ASP.NET Core связывает параметры строки запроса с [ScheduleRequest](../WebApi/Features/Schedule/ScheduleRequest.cs) и [LoadRequest](../WebApi/Features/Analytics/LoadRequest.cs). [QueryDateBinder](../WebApi/Features/Shared/QueryDateBinder.cs) разбирает даты и время. [Фильтр](../WebApi/Features/Shared/QueryValidation.cs) вызывает FluentValidation для проверки интервала и отклоняет явно переданные пустые параметры. Проверка числа мест также использует FluentValidation.
+Контроллеры отвечают за HTTP и извлечение идентификатора из JWT. ASP.NET Core связывает параметры строки запроса с [ScheduleRequest](../WebApi/Features/Schedule/Contracts/ScheduleRequest.cs) и [LoadRequest](../WebApi/Features/Analytics/Contracts/LoadRequest.cs). [QueryDateBinder](../WebApi/Features/Shared/QueryDateBinder.cs) разбирает даты и время. [Фильтр](../WebApi/Features/Shared/QueryValidation.cs) вызывает FluentValidation для проверки интервала и отклоняет явно переданные пустые параметры. Проверка числа мест также использует FluentValidation.
 
 AutoMapper строит проекцию расписания через `ProjectTo`, остальные запросы используют явные выражения EF Core. [Модель](../DataAccessLayer/Entities) проверяет переходы состояния и остатки. [Слой записи](../DataAccessLayer/Bookings) задаёт транзакцию и порядок захвата строк.
 
@@ -69,6 +69,7 @@ sequenceDiagram
 - [ADR 003 · Очередь и возвраты](adr/003-waitlist.md)
 - [ADR 004 · Чтение и стабильное расписание](adr/004-reads.md)
 - [ADR 005 · Запуск, зависимости и описание API](adr/005-runtime.md)
+- [ADR 006 · Структурные логи и ошибки HTTP](adr/006-logging.md)
 
 ## Запуск и проверка
 
@@ -108,7 +109,7 @@ sequenceDiagram
 | VIII. Конкуренция | Два процесса делят баланс и вместимость. Длительная нагрузка и предельная пропускная способность не измерялись |
 | IX. Остановка | Хост ждёт до 30 секунд. Локальный контейнер получает 35 секунд до принудительной остановки. Прерванное заполнение откатывается |
 | X. Сходство сред | Проверены PostgreSQL 16, Redis 7 и контейнер ASP.NET Core 9 на Alpine. Промышленное окружение не моделировалось |
-| XI. Логи | ASP.NET Core пишет в консоль. Внешняя агрегация логов не входит в решение |
+| XI. Логи | JSON в stdout. События запросов содержат шаблон маршрута, статус завершённого запроса, время и TraceId. Внешняя агрегация логов не настроена |
 | XII. Администрирование | EF CLI доступен через локальный манифест. Миграции и заполнение остаются при старте по условиям задания |
 
 AutoMapper 14.0.0 используется под лицензией MIT. Ключ не требуется. NuGet выводит три предупреждения NU1903. Ограничения использования и проверка конфигурации описаны в [ADR 004](adr/004-reads.md).

@@ -13,9 +13,11 @@
 | BDD | `dotnet test --filter "TestCategory=BDD"` | [Приёмочные сценарии](../WebApi.Tests/Acceptance/Bookings.feature) на русском языке |
 | E2E | `dotnet test --filter "TestCategory=E2E"` | [Отдельные процессы Kestrel](../WebApi.Tests/Runtime/HttpTests.cs), повтор после перезапуска, конкуренция и остановка |
 
-Дополнительные категории могут пересекаться. Предметные области — `Enrollments`, `Waitlist`, `Schedule` и `Analytics`. Для отдельных проверок есть `Contract`, `Concurrency`, `Rollback`, `Quota`, `Smoke`, `Startup`, `Shutdown`, `Runtime` и `Domain`.
+Дополнительные категории могут пересекаться. Предметные области — `Enrollments`, `Waitlist`, `Schedule` и `Analytics`. Для отдельных проверок есть `Contract`, `Concurrency`, `Rollback`, `Quota`, `Smoke`, `Startup`, `Shutdown`, `Runtime`, `Database`, `Logging` и `Domain`.
 
 ```sh
+dotnet test --filter "TestCategory=Logging"
+dotnet test --filter "TestCategory=Database"
 dotnet test --filter "TestCategory=Concurrency"
 dotnet test --filter "TestCategory=Integration&TestCategory=Schedule"
 dotnet test --filter "TestCategory=BDD&TestCategory=Waitlist"
@@ -23,6 +25,8 @@ dotnet test --filter "TestCategory=Contract|TestCategory=Rollback"
 ```
 
 [Сценарии BDD](../WebApi.Tests/Acceptance/Bookings.feature) проверяют повтор покупки после изменения числа мест, два отказа при увеличении, выдачу группе, выход до освобождения мест и доступ к отчёту. [Шаги](../WebApi.Tests/Acceptance/BookingSteps.cs) используют тот же HTTP-клиент, что и остальные интеграционные тесты. После отказа проверяют ответ, карточку и данные в новом контексте EF. Код, который Reqnroll создаёт из Gherkin, остаётся в `obj`.
+
+[Database](../WebApi.Tests/Runtime/PassConstraintTests.cs) проверяет отказ при записи второго абонемента и отрицательного остатка. После каждого отказа тест читает данные в новом контексте и через HTTP списывает ровно оставшийся баланс. [Logging](adr/006-logging.md) проверяет JSON реального процесса Kestrel, реакцию на прерывание запроса и отсутствие чувствительных значений при сбое.
 
 ## Изоляция
 

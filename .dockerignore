@@ -1,0 +1,11 @@
+*
+!global.json
+!Directory.Build.props
+!Common/
+!DataAccessLayer/
+!WebApi/
+!docs/openapi.json
+**/bin
+**/obj
+**/*.user
+**/TestResults

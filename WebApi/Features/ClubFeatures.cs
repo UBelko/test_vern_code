@@ -12,12 +12,11 @@ namespace WebApi.Features;
 
 internal static class ClubFeatures
 {
-    public static void AddClubFeatures(this IServiceCollection services, IConfiguration configuration)
+    public static void AddClubFeatures(this IServiceCollection services)
     {
-        services.AddAutoMapper(options =>
-        {
-            options.LicenseKey = configuration["AutoMapper:LicenseKey"];
-        }, typeof(ScheduleProfile).Assembly);
+        // решение: AutoMapper 14 используем только для проекции расписания, без рекурсивного маппинга объектов.
+        services.AddSingleton<AutoMapper.IConfigurationProvider>(
+            new AutoMapper.MapperConfiguration(cfg => cfg.AddProfile<ScheduleProfile>()));
         services.AddSingleton<IValidator<SeatInput>, SeatInputValidator>();
         services.AddScoped<Login>();
         services.AddScoped<BookingTransactions>();

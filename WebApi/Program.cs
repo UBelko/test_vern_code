@@ -23,7 +23,7 @@ builder.Host.UseDefaultServiceProvider(options =>
 
 builder.Services.AddControllers();
 builder.Services.AddClubSwagger();
-builder.Services.AddClubFeatures(builder.Configuration);
+builder.Services.AddClubFeatures();
 // решение: даём активным запросам до 30 секунд на завершение транзакций при остановке хоста.
 builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(30));
 builder.Services.AddProblemDetails();

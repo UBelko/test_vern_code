@@ -1,4 +1,3 @@
-using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using DataAccessLayer;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +10,7 @@ public sealed record ScheduleRow(long ClassId, string Title, DateTime StartsAt, 
 
 public sealed record SchedulePage(List<ScheduleRow> Items, string? ContinuationToken);
 
-public sealed class GetSchedule(ClubDbContext db, JwtOptions jwt, IMapper mapper)
+public sealed class GetSchedule(ClubDbContext db, JwtOptions jwt, AutoMapper.IConfigurationProvider projection)
 {
     public async Task<SchedulePage?> ExecuteAsync(long userId, DateTime first, DateTime end,
         long? roomId, int limit, string? continuationToken, CancellationToken ct)
@@ -33,7 +32,7 @@ public sealed class GetSchedule(ClubDbContext db, JwtOptions jwt, IMapper mapper
 
         // решение: второй ключ исключает пропуски на границе страницы при одинаковом времени начала.
         var rows = await classes.OrderBy(x => x.StartsAt).ThenBy(x => x.Id).Take(limit + 1)
-            .ProjectTo<ScheduleRow>(mapper.ConfigurationProvider, new { userId })
+            .ProjectTo<ScheduleRow>(projection, new { userId })
             .ToListAsync(ct);
         string? token = null;
         if (rows.Count > limit)

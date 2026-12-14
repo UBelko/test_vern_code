@@ -50,12 +50,10 @@
       },
       "AutoMapper": {
         "type": "Transitive",
-        "resolved": "15.1.4",
-        "contentHash": "a8glKpFJM6GWshSKzeoF20IkbksZJ1gIAEblz9pit9KIbM191nAQq90hjm8i0PHlB7Pq34jssH/edU32iVkzmQ==",
+        "resolved": "14.0.0",
+        "contentHash": "OC+1neAPM4oCCqQj3g2GJ2shziNNhOkxmNB9cVS8jtx4JbgmRzLcUOxB9Tsz6cVPHugdkHgCaCrTjjSI0Z5sCQ==",
         "dependencies": {
-          "Microsoft.Extensions.Logging.Abstractions": "8.0.0",
-          "Microsoft.Extensions.Options": "8.0.0",
-          "Microsoft.IdentityModel.JsonWebTokens": "8.14.0"
+          "Microsoft.Extensions.Options": "8.0.0"
         }
       },
       "FluentValidation": {
@@ -702,11 +700,12 @@
       "webapi": {
         "type": "Project",
         "dependencies": {
-          "AutoMapper": "[15.1.4, )",
+          "AutoMapper": "[14.0.0, )",
           "Common": "[1.0.0, )",
           "DataAccessLayer": "[1.0.0, )",
           "FluentValidation": "[12.2.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[9.0.7, )",
+          "Microsoft.IdentityModel.JsonWebTokens": "[8.14.0, )",
           "Swashbuckle.AspNetCore": "[9.0.3, )"
         }
       }

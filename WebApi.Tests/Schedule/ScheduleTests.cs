@@ -1,10 +1,29 @@
+using AutoMapper.Internal;
+using DataAccessLayer.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using WebApi.Features.Schedule;
 
 namespace WebApi.Tests.Schedule;
 
 [TestClass]
 public sealed class ScheduleTests : ClubScenario
 {
+    [TestMethod]
+    public async Task AutoMapperOnlyProjectsTheScheduleAndDoesNotRegisterAnObjectMapper()
+    {
+        await using var app = new ApiApplicationFactory();
+        using var scope = app.Services.CreateScope();
+        var services = scope.ServiceProvider;
+        Assert.IsNull(services.GetService<AutoMapper.IMapper>());
+        var config = services.GetRequiredService<AutoMapper.IConfigurationProvider>();
+        config.AssertConfigurationIsValid();
+        var map = config.Internal().GetAllTypeMaps().Single();
+        Assert.IsTrue(map.Projection);
+        Assert.AreEqual(typeof(Class), map.SourceType);
+        Assert.AreEqual(typeof(ScheduleRow), map.DestinationType);
+    }
+
     [TestMethod]
     public async Task SameStartAndPartialMicrosecondBoundsKeepEveryLessonOnce()
     {
